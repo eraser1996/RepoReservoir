@@ -51,7 +51,7 @@ async def handle_pr_merged(payload: dict[str, Any]) -> None:
 
     from github.client import get_pr_files_and_content
     from store.raw_files import save_raw_file
-    from store.chunks import save_chunk_for_file
+    from store.chunks import save_chunks_for_file
 
     try:
         files_with_content = await get_pr_files_and_content(repo_full_name, pr_number, merge_sha)
@@ -65,6 +65,6 @@ async def handle_pr_merged(payload: dict[str, Any]) -> None:
         try:
             raw_id = save_raw_file(repo_full_name, path, merge_sha, pr_number, content)
             if raw_id:
-                save_chunk_for_file(raw_id, repo_full_name, path, content)
+                save_chunks_for_file(raw_id, repo_full_name, path, content)
         except Exception as e:
             logger.exception("Failed to save file %s: %s", path, e)

@@ -31,3 +31,4 @@ create table if not exists chunks (
 
 create index if not exists chunks_raw_file_id on chunks (raw_file_id);
 create index if not exists chunks_repo on chunks (repo);
+create index if not exists chunks_content_hash on chunks (content_hash);
