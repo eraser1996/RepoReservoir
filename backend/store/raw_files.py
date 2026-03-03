@@ -1,19 +1,6 @@
-"""Store raw file content in Supabase."""
-from typing import Any
+"""Store raw file content in PostgreSQL."""
 
-from app.config import SUPABASE_URL, SUPABASE_KEY
-
-_client: Any = None
-
-
-def _get_client():
-    global _client
-    if _client is None:
-        if not SUPABASE_URL or not SUPABASE_KEY:
-            raise ValueError("SUPABASE_URL and SUPABASE_KEY must be set")
-        from supabase import create_client
-        _client = create_client(SUPABASE_URL, SUPABASE_KEY)
-    return _client
+from store.db import get_connection
 
 
 def save_raw_file(
@@ -23,16 +10,20 @@ def save_raw_file(
     pr_number: int,
     content: str,
 ) -> str | None:
-    """Insert raw file row. Returns id if successful."""
-    client = _get_client()
-    row = {
-        "repo": repo,
-        "path": path,
-        "commit_sha": commit_sha,
-        "pr_number": pr_number,
-        "content": content,
-    }
-    result = client.table("raw_files").insert(row).execute()
-    if result.data and len(result.data) == 1:
-        return result.data[0]["id"]
-    return None
+    """Insert raw file row and return its UUID string when successful."""
+    query = """
+        insert into raw_files (repo, path, commit_sha, pr_number, content)
+        values (%s, %s, %s, %s, %s)
+        returning id
+    """
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                query,
+                (repo, path, commit_sha, pr_number, content),
+            )
+            inserted = cursor.fetchone()
+        conn.commit()
+    if not inserted:
+        return None
+    return str(inserted[0])

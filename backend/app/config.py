@@ -1,6 +1,7 @@
 """Load configuration from environment."""
 import os
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 
@@ -27,6 +28,31 @@ GITHUB_APP_ID: str = os.getenv("GITHUB_APP_ID", "")
 GITHUB_APP_PRIVATE_KEY: str = _get_private_key()
 WEBHOOK_SECRET: str = os.getenv("WEBHOOK_SECRET", "")
 
-# Supabase
-SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
-SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "")
+
+def _build_database_url_from_parts() -> str:
+    """Build DATABASE_URL from discrete PG* env vars when available."""
+    host = os.getenv("PGHOST", "").strip()
+    port = os.getenv("PGPORT", "5432").strip()
+    user = os.getenv("PGUSER", "").strip()
+    password = os.getenv("PGPASSWORD", "").strip()
+    database = os.getenv("PGDATABASE", "").strip()
+
+    if not host or not user or not database:
+        return ""
+
+    user_quoted = quote_plus(user)
+    password_part = f":{quote_plus(password)}" if password else ""
+    return (
+        f"postgresql://{user_quoted}{password_part}@{host}:{port}/{database}"
+    )
+
+
+# PostgreSQL
+DATABASE_URL: str = (
+    os.getenv("DATABASE_URL", "").strip() or _build_database_url_from_parts()
+)
+
+
+def has_database_config() -> bool:
+    """Return True if the app has enough configuration to reach Postgres."""
+    return bool(DATABASE_URL)

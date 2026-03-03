@@ -1,7 +1,6 @@
 """Webhook verification and PR merged event handling."""
 import hashlib
 import hmac
-import json
 import logging
 from typing import Any
 
@@ -44,9 +43,9 @@ async def handle_pr_merged(payload: dict[str, Any]) -> None:
 
     logger.info("PR merged: repo=%s pr=%s merge_sha=%s", repo_full_name, pr_number, merge_sha)
 
-    from app.config import SUPABASE_URL, SUPABASE_KEY
-    if not SUPABASE_URL or not SUPABASE_KEY:
-        logger.warning("Supabase not configured; skipping file storage")
+    from app.config import has_database_config
+    if not has_database_config():
+        logger.warning("PostgreSQL not configured; skipping file storage")
         return
 
     from github.client import get_pr_files_and_content
