@@ -112,9 +112,9 @@ This makes it feel integrated.
 
 ## Implementation Stack (Keep It Lean)
 
-- **Backend:** Node.js, Express, Octokit
+- **Backend:** Python, FastAPI, GitHub API client
 - **Database:** PostgreSQL + pgvector
-- **Frontend:** Next.js, Tailwind
+- **Frontend:** Python, Streamlit
 - **Deploy:** Vercel, Railway or Fly.io
 
 Nothing exotic.

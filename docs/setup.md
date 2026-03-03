@@ -39,6 +39,9 @@ docker compose up --build
    startup via Docker init scripts.
 4. The backend service in Compose uses:
     - `DATABASE_URL=postgresql://reservoir:reservoir@db:5432/reservoirai`
+5. The frontend service in Compose uses:
+    - `BACKEND_API_URL=http://backend:8000`
+    - `BACKEND_DOCS_URL=http://localhost:8000`
 
 If you need a clean re-init of schema data:
 
@@ -56,6 +59,12 @@ From the repo root:
 ```bash
 docker compose up --build
 ```
+
+This starts all services:
+
+- Backend API: [http://localhost:8000](http://localhost:8000)
+- Frontend dashboard: [http://localhost:8501](http://localhost:8501)
+- PostgreSQL: `localhost:5432`
 
 ### Local Python process
 
@@ -89,4 +98,28 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Then open [http://localhost:8501](http://localhost:8501). The dashboard shows **Org Overview**, **Duplicate clusters**, and **Capability View**; it talks to the backend at the URL set in the sidebar (default `http://localhost:8000`). Start the backend first so the frontend can connect.
+Then open [http://localhost:8501](http://localhost:8501). The dashboard shows **Org Overview**, **Duplicate clusters**, and **Capability View**; it talks to the backend at the URL set in the sidebar (default `http://localhost:8000` or `BACKEND_API_URL` when set). Start the backend first so the frontend can connect.
+
+For the sidebar **API docs (Swagger)** link:
+
+- In Docker Compose, use `BACKEND_DOCS_URL=http://localhost:8000` so your host browser can open docs.
+- Do not use `http://backend:8000` for browser links; `backend` is only resolvable inside the Compose network.
+
+## Troubleshooting
+
+### Swagger link opens `http://backend:8000/docs` and fails with `DNS_PROBE_FINISHED_NXDOMAIN`
+
+Cause: `backend` is an internal Docker service hostname, not a host-browser DNS name.
+
+Fix:
+
+1. Ensure frontend env uses:
+    - `BACKEND_API_URL=http://backend:8000`
+    - `BACKEND_DOCS_URL=http://localhost:8000`
+2. Rebuild/restart frontend:
+
+```bash
+docker compose up -d --build frontend
+```
+
+3. Hard refresh the Streamlit page and re-open the sidebar docs link.
