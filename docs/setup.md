@@ -1,5 +1,7 @@
 # ReservoirAI setup
 
+**Just want to run the app?** See [launch.md](launch.md) for how to start the backend and frontend.
+
 ## GitHub App (Day 1–2)
 
 1. Go to **GitHub → Settings → Developer settings → GitHub Apps** and create a new app.
@@ -30,12 +32,34 @@ Copy `.env.example` to `.env` and fill in:
 
 ## Run the backend
 
-From the repo root:
+From the repo root (or if you're already in `backend`, skip the first line):
 
 ```bash
 cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
 ```
 
+**Windows:** If `python` says "not found" or opens the Microsoft Store, try `py -m pip` and `py -m uvicorn`. If that fails, install Python from [python.org](https://www.python.org/downloads/) and check "Add python.exe to PATH", or disable the Store alias under Settings → Apps → App execution aliases.
+
 Health check: `GET http://localhost:8000/health` → `{"status":"ok"}`.
+
+## API docs (Swagger UI)
+
+With the backend running, open:
+
+- **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs) — interactive API docs; try endpoints from the browser.
+- **ReDoc:** [http://localhost:8000/redoc](http://localhost:8000/redoc) — alternative read-only API documentation.
+- **OpenAPI JSON:** [http://localhost:8000/openapi.json](http://localhost:8000/openapi.json) — raw OpenAPI 3 schema.
+
+## Run the frontend (Python / Streamlit)
+
+From the repo root (or if you're already in `frontend`, skip the first line):
+
+```bash
+cd frontend
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Then open [http://localhost:8501](http://localhost:8501). The dashboard shows **Org Overview**, **Duplicate clusters**, and **Capability View**; it talks to the backend at the URL set in the sidebar (default `http://localhost:8000`). Start the backend first so the frontend can connect.
