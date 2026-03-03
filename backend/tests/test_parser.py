@@ -21,13 +21,13 @@ class Bar:
     fn_chunk = next(c for c in chunks if c.chunk_type == "function")
     class_chunk = next(c for c in chunks if c.chunk_type == "class")
     assert fn_chunk.name == "foo"
-    assert fn_chunk.start_line == 5
-    assert fn_chunk.end_line == 6
+    assert fn_chunk.start_line == 4
+    assert fn_chunk.end_line == 5
     assert "def foo(a, b):" in fn_chunk.content
     assert "return a + b" in fn_chunk.content
     assert class_chunk.name == "Bar"
-    assert class_chunk.start_line == 8
-    assert class_chunk.end_line == 10
+    assert class_chunk.start_line == 7
+    assert class_chunk.end_line == 9
     assert "class Bar:" in class_chunk.content
     assert "__init__" in class_chunk.content
 

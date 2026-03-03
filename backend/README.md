@@ -27,6 +27,9 @@ uvicorn app.main:app --reload
 
 - Health: `GET http://localhost:8000/health`
 - Webhook: `POST http://localhost:8000/webhook` (with GitHub signature)
+- Dashboard overview: `GET http://localhost:8000/dashboard/org-overview`
+- Dashboard duplicates: `GET http://localhost:8000/dashboard/duplicate-clusters`
+- Dashboard capabilities: `GET http://localhost:8000/dashboard/capability-summary`
 
 Set `DATABASE_URL` (or PG env vars) in `.env` before running locally.
 
