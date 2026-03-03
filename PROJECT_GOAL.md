@@ -113,7 +113,7 @@ This makes it feel integrated.
 ## Implementation Stack (Keep It Lean)
 
 - **Backend:** Node.js, Express, Octokit
-- **Database:** Supabase (Postgres + pgvector)
+- **Database:** PostgreSQL + pgvector
 - **Frontend:** Next.js, Tailwind
 - **Deploy:** Vercel, Railway or Fly.io
 

@@ -1,4 +1,7 @@
--- Run this in Supabase SQL editor to create tables for ReservoirAI Week 1.
+-- PostgreSQL schema bootstrap for ReservoirAI.
+
+create extension if not exists pgcrypto;
+create extension if not exists vector;
 
 -- Raw file content from PR merged events
 create table if not exists raw_files (

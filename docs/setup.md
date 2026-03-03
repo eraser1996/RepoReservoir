@@ -19,18 +19,45 @@ Copy `.env.example` to `.env` and fill in:
 - `GITHUB_APP_ID` — from the GitHub App general page
 - `GITHUB_APP_PRIVATE_KEY` — PEM string or path to `.pem`
 - `WEBHOOK_SECRET` — webhook secret from the app
-- `SUPABASE_URL` and `SUPABASE_KEY` — from your Supabase project
+- `DATABASE_URL` — PostgreSQL connection string (preferred)
+- Optional fallback: `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
 
-## Supabase (first-time setup)
+## PostgreSQL (Docker, recommended)
 
-1. **Create a project** in your Supabase org if you haven’t already (Dashboard → New project).
-2. **Get URL and key:** In the project, go to **Settings → API**. Copy:
-   - **Project URL** → use as `SUPABASE_URL` in `.env`
-   - **Project API keys → anon public** → use as `SUPABASE_KEY` in `.env` (this is the client key the backend uses to talk to Postgres)
-3. **Create tables:** Open **SQL Editor** in the dashboard, paste in the contents of `backend/supabase_schema.sql`, and run it. That creates `raw_files` and `chunks` (and indexes).
-4. **Optional:** Under **Authentication → Policies**, you can leave default RLS or add policies so only your backend (using the anon key) can read/write these tables; for a single backend, the anon key with default policies is usually enough to get started.
+1. From repo root, run:
+
+```bash
+docker compose up --build
+```
+
+2. The database starts with:
+    - DB: `reservoirai`
+    - User: `reservoir`
+    - Password: `reservoir`
+    - Port: `5432`
+3. The schema in `backend/postgres_schema.sql` is auto-applied on first DB
+   startup via Docker init scripts.
+4. The backend service in Compose uses:
+    - `DATABASE_URL=postgresql://reservoir:reservoir@db:5432/reservoirai`
+
+If you need a clean re-init of schema data:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
 
 ## Run the backend
+
+### Docker Compose
+
+From the repo root:
+
+```bash
+docker compose up --build
+```
+
+### Local Python process
 
 From the repo root (or if you're already in `backend`, skip the first line):
 

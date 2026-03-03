@@ -1,21 +1,8 @@
 """Store chunks (one per file for Week 1; real chunking in Week 2)."""
 import hashlib
-from typing import Any
 
-from app.config import SUPABASE_URL, SUPABASE_KEY
 from chunking.parser import parse_file_to_chunks
-
-_client: Any = None
-
-
-def _get_client():
-    global _client
-    if _client is None:
-        if not SUPABASE_URL or not SUPABASE_KEY:
-            raise ValueError("SUPABASE_URL and SUPABASE_KEY must be set")
-        from supabase import create_client
-        _client = create_client(SUPABASE_URL, SUPABASE_KEY)
-    return _client
+from store.db import get_connection
 
 
 def _content_hash(content: str) -> str:
@@ -36,24 +23,59 @@ def save_chunks_for_file(
     descriptors = parse_file_to_chunks(path, content)
     rows = []
     for d in descriptors:
-        rows.append({
-            "raw_file_id": raw_file_id,
-            "repo": repo,
-            "path": path,
-            "chunk_type": d.chunk_type,
-            "name": d.name,
-            "start_line": d.start_line,
-            "end_line": d.end_line,
-            "content": d.content,
-            "content_hash": _content_hash(d.content),
-        })
+        rows.append(
+            {
+                "raw_file_id": raw_file_id,
+                "repo": repo,
+                "path": path,
+                "chunk_type": d.chunk_type,
+                "name": d.name,
+                "start_line": d.start_line,
+                "end_line": d.end_line,
+                "content": d.content,
+                "content_hash": _content_hash(d.content),
+            }
+        )
     if not rows:
         return []
-    client = _get_client()
-    result = client.table("chunks").insert(rows).execute()
-    if result.data:
-        return [r["id"] for r in result.data]
-    return []
+    query = """
+        insert into chunks (
+            raw_file_id,
+            repo,
+            path,
+            chunk_type,
+            name,
+            start_line,
+            end_line,
+            content,
+            content_hash
+        )
+        values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        returning id
+    """
+    inserted_ids: list[str] = []
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            for row in rows:
+                cursor.execute(
+                    query,
+                    (
+                        row["raw_file_id"],
+                        row["repo"],
+                        row["path"],
+                        row["chunk_type"],
+                        row["name"],
+                        row["start_line"],
+                        row["end_line"],
+                        row["content"],
+                        row["content_hash"],
+                    ),
+                )
+                inserted = cursor.fetchone()
+                if inserted:
+                    inserted_ids.append(str(inserted[0]))
+        conn.commit()
+    return inserted_ids
 
 
 def save_chunk_for_file(
@@ -63,7 +85,21 @@ def save_chunk_for_file(
     content: str,
 ) -> str | None:
     """Insert one chunk per file (chunk_type='file', content_hash=null). Returns chunk id. Legacy."""
-    client = _get_client()
+    query = """
+        insert into chunks (
+            raw_file_id,
+            repo,
+            path,
+            chunk_type,
+            name,
+            start_line,
+            end_line,
+            content,
+            content_hash
+        )
+        values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        returning id
+    """
     row = {
         "raw_file_id": raw_file_id,
         "repo": repo,
@@ -75,7 +111,24 @@ def save_chunk_for_file(
         "content": content,
         "content_hash": None,
     }
-    result = client.table("chunks").insert(row).execute()
-    if result.data and len(result.data) == 1:
-        return result.data[0]["id"]
-    return None
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                query,
+                (
+                    row["raw_file_id"],
+                    row["repo"],
+                    row["path"],
+                    row["chunk_type"],
+                    row["name"],
+                    row["start_line"],
+                    row["end_line"],
+                    row["content"],
+                    row["content_hash"],
+                ),
+            )
+            inserted = cursor.fetchone()
+        conn.commit()
+    if not inserted:
+        return None
+    return str(inserted[0])
