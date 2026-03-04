@@ -68,6 +68,10 @@ This assumes nights/weekends + strong focus.
 - Create similarity query  
 **Deliverable:** ✔ You can run vector similarity queries
 
+**Done criteria (implemented):**
+- Manual flow works: ingest file → store/generate embedding → similarity search.
+- Automated coverage exists for vector API/store and pgvector integration.
+
 ### Week 4: BYOM Adapter
 - Define model interface:
   ```ts

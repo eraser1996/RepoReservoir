@@ -101,11 +101,12 @@ So: **upload → deterministic chunking (current rules) → store chunks → lat
 
 1. **Run the stack:** `docker compose up --build` (see [setup.md](setup.md)). Backend, frontend, Postgres (with pgvector) and schema are ready.
 2. **Env:** `.env` with `DATABASE_URL` (or use Compose defaults). For embeddings: `OPENAI_API_KEY`. For webhook: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `WEBHOOK_SECRET`.
-3. **Existing DB:** If the DB was created before the vector work, run the migration once:
+3. **Existing DB:** Startup now auto-converges vector schema for existing DB volumes.
+  If you need manual recovery, run:
    ```bash
    docker exec -i reservoir-db psql -U reservoir -d reservoirai < backend/migrations/001_add_chunks_embedding.sql
    ```
-4. **Webhook path:** Install the GitHub App on a test repo, point webhook to your URL (e.g. ngrok), then **merge a PR**. That ingests changed files and runs chunking (Python → function/class; others → one chunk per file). You can then use the dashboard, duplicate clusters, and (if `OPENAI_API_KEY` is set) `POST /chunks/{id}/embed` and `POST /chunks/similar`.
+4. **Webhook path:** Install the GitHub App on a test repo, point webhook to your URL (e.g. ngrok), then **merge a PR**. That ingests changed files and runs chunking (Python → function/class; others → one chunk per file). You can then use the dashboard, duplicate clusters, and either `POST /chunks/{id}/embedding` (manual/provider-agnostic) or `POST /chunks/{id}/embed` (OpenAI), then `POST /chunks/similar`.
 
 ### Test without GitHub (no webhook / no PR merge)
 
@@ -114,7 +115,7 @@ Use the **ingest endpoint** so you can push files and see chunking/embeddings wi
 - **`POST /ingest/file`** — Body: `repo`, `path`, `content`, optional `commit_sha`. Runs the same pipeline as the webhook: `save_raw_file` → `save_chunks_for_file`. Returns raw file id and chunk ids. Use this to:
   - Test **Python chunking** (send a `.py` file with several functions/classes; check that you get multiple chunks).
   - Test **other extensions** (they become one chunk per file until we add parsers).
-  - Then call `POST /chunks/{chunk_id}/embed` and `POST /chunks/similar` to test the vector flow.
+  - Then call `POST /chunks/{chunk_id}/embedding` (or `/embed` if using OpenAI) and `POST /chunks/similar` to test the vector flow.
 
 ### Test "index repo" (full repo at a ref)
 

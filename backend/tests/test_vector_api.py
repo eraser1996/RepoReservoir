@@ -153,3 +153,42 @@ def test_chunk_embed_success_returns_stored(monkeypatch):
     assert response.status_code == 200
     assert response.json()["chunk_id"] == chunk_id
     assert response.json()["stored"] is True
+
+
+def test_chunk_store_embedding_not_found_returns_404(monkeypatch):
+    """POST /chunks/{id}/embedding returns 404 when chunk is missing."""
+    monkeypatch.setattr("app.main.get_chunk", lambda cid: None)
+    client = TestClient(app)
+    response = client.post(
+        "/chunks/00000000-0000-0000-0000-000000000001/embedding",
+        json={"embedding": [0.1] * EMBEDDING_DIM},
+    )
+    assert response.status_code == 404
+
+
+def test_chunk_store_embedding_wrong_dim_returns_400(monkeypatch):
+    """POST /chunks/{id}/embedding returns 400 for invalid dimensions."""
+    chunk_id = "00000000-0000-0000-0000-000000000001"
+    monkeypatch.setattr("app.main.get_chunk", lambda cid: {"id": chunk_id})
+    client = TestClient(app)
+    response = client.post(
+        f"/chunks/{chunk_id}/embedding",
+        json={"embedding": [0.1, 0.2]},
+    )
+    assert response.status_code == 400
+    assert "dimension" in response.json().get("detail", "").lower()
+
+
+def test_chunk_store_embedding_success(monkeypatch):
+    """POST /chunks/{id}/embedding stores caller-provided embedding."""
+    chunk_id = "00000000-0000-0000-0000-000000000001"
+    monkeypatch.setattr("app.main.get_chunk", lambda cid: {"id": chunk_id})
+    monkeypatch.setattr("app.main.update_chunk_embedding", lambda cid, emb: True)
+    client = TestClient(app)
+    response = client.post(
+        f"/chunks/{chunk_id}/embedding",
+        json={"embedding": [0.1] * EMBEDDING_DIM},
+    )
+    assert response.status_code == 200
+    assert response.json()["chunk_id"] == chunk_id
+    assert response.json()["stored"] is True

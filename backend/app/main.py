@@ -1,6 +1,7 @@
 """ReservoirAI backend — FastAPI app."""
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -17,6 +18,7 @@ from store.analytics import (
     get_org_overview_metrics,
 )
 from store.chunks import get_chunk, save_chunks_for_file
+from store.db import ensure_vector_schema
 from store.raw_files import save_raw_file
 from store.vectors import (
     EMBEDDING_DIM,
@@ -26,6 +28,19 @@ from store.vectors import (
 )
 
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def app_lifespan(_: FastAPI):
+    """Ensure vector schema is present for older database volumes."""
+    try:
+        ensure_vector_schema()
+        logger.info("Vector schema convergence finished.")
+    except Exception as error:  # pragma: no cover - startup diagnostics
+        logger.exception("Failed to converge vector schema: %s", error)
+        raise
+    yield
 
 # --- OpenAPI / Swagger UI metadata ---
 app = FastAPI(
@@ -39,6 +54,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    lifespan=app_lifespan,
 )
 
 # --- Response/request schemas (for Swagger UI) ---
@@ -171,6 +187,18 @@ class EmbedResponse(BaseModel):
 
     chunk_id: str = Field(..., description="Chunk that was updated.")
     stored: bool = Field(..., description="True if embedding was stored.")
+
+
+class ManualEmbeddingRequest(BaseModel):
+    """Request body for storing a precomputed embedding vector."""
+
+    embedding: list[float] = Field(
+        ...,
+        description=(
+            f"Precomputed embedding vector (length {EMBEDDING_DIM}) "
+            "from any model/provider."
+        ),
+    )
 
 
 @app.get(
@@ -344,6 +372,37 @@ def chunks_similar(body: SimilarRequest) -> dict:
         embedding, top_k=body.top_k, min_similarity=body.min_similarity
     )
     return {"chunks": results}
+
+
+@app.post(
+    "/chunks/{chunk_id}/embedding",
+    response_model=EmbedResponse,
+    tags=["Chunks"],
+    summary="Store precomputed embedding for a chunk",
+    description=(
+        "Store a precomputed embedding vector for a chunk. "
+        "This is provider-agnostic and does not require OPENAI_API_KEY."
+    ),
+    responses={
+        404: {"description": "Chunk not found."},
+        400: {"description": "Invalid embedding dimension."},
+    },
+)
+def chunk_store_embedding(chunk_id: str, body: ManualEmbeddingRequest) -> dict:
+    """Store a caller-provided embedding vector for an existing chunk."""
+    chunk = get_chunk(chunk_id)
+    if chunk is None:
+        raise HTTPException(status_code=404, detail="Chunk not found.")
+
+    try:
+        stored = update_chunk_embedding(chunk_id, body.embedding)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    if not stored:
+        raise HTTPException(status_code=404, detail="Chunk not found.")
+
+    return {"chunk_id": chunk_id, "stored": True}
 
 
 @app.post(

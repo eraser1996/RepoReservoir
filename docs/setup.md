@@ -37,9 +37,12 @@ docker compose up --build
     - Port: `5432`
 3. The schema in `backend/postgres_schema.sql` is auto-applied on first DB
    startup via Docker init scripts.
-4. The backend service in Compose uses:
+4. On backend startup, idempotent vector schema convergence also runs for
+    existing volumes (ensures pgvector extension, `chunks.embedding`, and
+    `chunks_embedding_hnsw` index are present).
+5. The backend service in Compose uses:
     - `DATABASE_URL=postgresql://reservoir:reservoir@db:5432/reservoirai`
-5. The frontend service in Compose uses:
+6. The frontend service in Compose uses:
     - `BACKEND_API_URL=http://backend:8000`
     - `BACKEND_DOCS_URL=http://localhost:8000`
 
