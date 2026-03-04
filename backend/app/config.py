@@ -47,6 +47,10 @@ def _build_database_url_from_parts() -> str:
     )
 
 
+# Embeddings (optional; used by POST /chunks/{id}/embed)
+OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()
+
+
 # PostgreSQL
 DATABASE_URL: str = (
     os.getenv("DATABASE_URL", "").strip() or _build_database_url_from_parts()
@@ -56,3 +60,8 @@ DATABASE_URL: str = (
 def has_database_config() -> bool:
     """Return True if the app has enough configuration to reach Postgres."""
     return bool(DATABASE_URL)
+
+
+def has_openai_config() -> bool:
+    """Return True if OpenAI API key is set (for embedding generation)."""
+    return bool(OPENAI_API_KEY)

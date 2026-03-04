@@ -72,3 +72,84 @@ def test_empty_content():
     assert chunks[0].start_line == 1
     assert chunks[0].end_line == 0
     assert chunks[0].content == ""
+
+
+def test_javascript_function_and_class():
+    """JS file with function and class yields two chunks."""
+    content = """function hello(name) {
+  return "Hi " + name;
+}
+class Greeter {
+  say() { return "hey"; }
+}
+"""
+    chunks = parse_file_to_chunks("app.js", content)
+    assert len(chunks) == 2
+    fn = next(c for c in chunks if c.chunk_type == "function")
+    cl = next(c for c in chunks if c.chunk_type == "class")
+    assert fn.name == "hello"
+    assert "return \"Hi \"" in fn.content
+    assert cl.name == "Greeter"
+    assert "say()" in cl.content
+
+
+def test_go_functions():
+    """Go file with two funcs yields two chunks."""
+    content = """package pkg
+func Foo() int { return 1 }
+func Bar(s string) string { return s }
+"""
+    chunks = parse_file_to_chunks("pkg.go", content)
+    assert len(chunks) == 2
+    assert chunks[0].name == "Foo"
+    assert chunks[1].name == "Bar"
+    assert all(c.chunk_type == "function" for c in chunks)
+
+
+def test_java_class():
+    """Java file with one class yields one class chunk."""
+    content = """public class Main {
+  public static void main(String[] args) {
+    System.out.println("hi");
+  }
+}
+"""
+    chunks = parse_file_to_chunks("Main.java", content)
+    assert len(chunks) == 1
+    assert chunks[0].chunk_type == "class"
+    assert chunks[0].name == "Main"
+    assert "main" in chunks[0].content
+
+
+def test_php_function_and_class():
+    """PHP file with function and class yields two chunks."""
+    content = """<?php
+function greet($x) { return $x; }
+class C {
+  function m() {}
+}
+"""
+    chunks = parse_file_to_chunks("a.php", content)
+    assert len(chunks) == 2
+    fn = next(c for c in chunks if c.chunk_type == "function")
+    cl = next(c for c in chunks if c.chunk_type == "class")
+    assert fn.name == "greet"
+    assert cl.name == "C"
+
+
+def test_ruby_def_and_class():
+    """Ruby file with def and class yields two chunks."""
+    content = """def foo
+  1
+end
+class Bar
+  def baz
+  end
+end
+"""
+    chunks = parse_file_to_chunks("a.rb", content)
+    assert len(chunks) == 2
+    fn = next(c for c in chunks if c.chunk_type == "function")
+    cl = next(c for c in chunks if c.chunk_type == "class")
+    assert fn.name == "foo"
+    assert cl.name == "Bar"

@@ -6,12 +6,23 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.config import WEBHOOK_SECRET
+from fastapi import HTTPException
+
+from app.config import has_openai_config, WEBHOOK_SECRET
+from embedding import embed_text
 from github.webhook import verify_signature, is_pr_merged_event, handle_pr_merged
 from store.analytics import (
     get_capability_summary,
     get_duplicate_clusters,
     get_org_overview_metrics,
+)
+from store.chunks import get_chunk, save_chunks_for_file
+from store.raw_files import save_raw_file
+from store.vectors import (
+    EMBEDDING_DIM,
+    find_similar_chunks,
+    get_chunk_embedding,
+    update_chunk_embedding,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -104,6 +115,64 @@ class CapabilitySummaryResponse(BaseModel):
     capabilities: list[CapabilitySummaryItem]
 
 
+# --- Vector / similarity schemas ---
+
+
+class SimilarRequest(BaseModel):
+    """Find similar chunks by embedding vector or by chunk id (provide exactly one)."""
+
+    embedding: list[float] | None = Field(
+        None,
+        description=f"Embedding vector (length {EMBEDDING_DIM}). Omit if using chunk_id.",
+    )
+    chunk_id: str | None = Field(
+        None,
+        description="Chunk UUID to use that chunk's stored embedding. Omit if using embedding.",
+    )
+    top_k: int = Field(10, ge=1, le=100, description="Maximum number of results.")
+    min_similarity: float | None = Field(
+        None,
+        ge=0,
+        le=1,
+        description="Optional minimum cosine similarity (0–1).",
+    )
+
+
+class SimilarChunkItem(BaseModel):
+    """One similar chunk with similarity score."""
+
+    id: str
+    repo: str
+    path: str
+    chunk_type: str
+    name: str | None
+    start_line: int | None
+    end_line: int | None
+    similarity: float
+
+
+class SimilarResponse(BaseModel):
+    """List of chunks similar to the query embedding or chunk."""
+
+    chunks: list[SimilarChunkItem]
+
+
+class EmbedRequest(BaseModel):
+    """Optional body for POST /chunks/{chunk_id}/embed."""
+
+    text: str | None = Field(
+        None,
+        description="Text to embed; if omitted, the chunk's content is used.",
+    )
+
+
+class EmbedResponse(BaseModel):
+    """Response after storing an embedding for a chunk."""
+
+    chunk_id: str = Field(..., description="Chunk that was updated.")
+    stored: bool = Field(..., description="True if embedding was stored.")
+
+
 @app.get(
     "/health",
     response_model=HealthResponse,
@@ -153,6 +222,51 @@ def dashboard_capability_summary(limit: int = 200) -> dict:
     return {"capabilities": get_capability_summary(limit=safe_limit)}
 
 
+# --- Ingest (test without webhook) ---
+
+
+class IngestFileRequest(BaseModel):
+    """Ingest a single file: same pipeline as webhook (raw_files + chunks)."""
+
+    repo: str = Field(..., description="Repo full name, e.g. org/repo.")
+    path: str = Field(..., description="File path in repo, e.g. src/foo.py.")
+    content: str = Field(..., description="Raw file content.")
+    commit_sha: str = Field("ingest", description="Commit ref for this ingest (default: ingest).")
+
+
+class IngestFileResponse(BaseModel):
+    """Result of ingesting one file."""
+
+    raw_file_id: str = Field(..., description="ID of the raw_files row.")
+    chunk_ids: list[str] = Field(..., description="IDs of created chunks (function/class or file).")
+
+
+@app.post(
+    "/ingest/file",
+    response_model=IngestFileResponse,
+    tags=["Ingest"],
+    summary="Ingest one file (no webhook)",
+    description=(
+        "Run the same pipeline as the PR webhook for a single file: store raw file, "
+        "chunk by language (Python → function/class; others → file), return raw_file_id and chunk_ids. "
+        "Use this to test chunking and then POST /chunks/{id}/embed and /chunks/similar without GitHub."
+    ),
+)
+def ingest_file(body: IngestFileRequest) -> dict:
+    """Ingest one file and return raw file id and chunk ids."""
+    raw_id = save_raw_file(
+        repo=body.repo,
+        path=body.path,
+        commit_sha=body.commit_sha,
+        pr_number=0,
+        content=body.content,
+    )
+    if not raw_id:
+        raise HTTPException(status_code=500, detail="Failed to save raw file.")
+    chunk_ids = save_chunks_for_file(raw_id, body.repo, body.path, body.content)
+    return {"raw_file_id": raw_id, "chunk_ids": chunk_ids}
+
+
 @app.post(
     "/webhook",
     response_model=None,
@@ -185,3 +299,86 @@ async def webhook(request: Request) -> Response:
     # Respond immediately, process in background
     asyncio.create_task(handle_pr_merged(payload))
     return Response(status_code=200)
+
+
+# --- Vector similarity and embedding endpoints ---
+
+
+@app.post(
+    "/chunks/similar",
+    response_model=SimilarResponse,
+    tags=["Chunks"],
+    summary="Find similar chunks",
+    description=(
+        "Find chunks similar to an embedding vector or to another chunk. "
+        "Provide either `embedding` (raw vector) or `chunk_id` (use that chunk's stored embedding)."
+    ),
+)
+def chunks_similar(body: SimilarRequest) -> dict:
+    """Return chunks most similar to the given embedding or chunk."""
+    if body.chunk_id is not None and body.embedding is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide exactly one of embedding or chunk_id.",
+        )
+    if body.chunk_id is not None:
+        embedding = get_chunk_embedding(body.chunk_id)
+        if embedding is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Chunk not found or has no embedding; embed it first with POST /chunks/{id}/embed",
+            )
+    elif body.embedding is not None:
+        if len(body.embedding) != EMBEDDING_DIM:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Embedding must have dimension {EMBEDDING_DIM}.",
+            )
+        embedding = body.embedding
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide exactly one of embedding or chunk_id.",
+        )
+    results = find_similar_chunks(
+        embedding, top_k=body.top_k, min_similarity=body.min_similarity
+    )
+    return {"chunks": results}
+
+
+@app.post(
+    "/chunks/{chunk_id}/embed",
+    response_model=EmbedResponse,
+    tags=["Chunks"],
+    summary="Generate and store embedding for a chunk",
+    description=(
+        "Generate an embedding for the chunk (or optional request body `text`), "
+        "store it, and return. Requires OPENAI_API_KEY."
+    ),
+    responses={
+        404: {"description": "Chunk not found."},
+        400: {"description": "OPENAI_API_KEY not set or invalid request."},
+    },
+)
+def chunk_embed(chunk_id: str, body: EmbedRequest | None = None) -> dict:
+    """Generate embedding for chunk (or provided text) and store it."""
+    if not has_openai_config():
+        raise HTTPException(
+            status_code=503,
+            detail="Embedding service not configured (OPENAI_API_KEY).",
+        )
+    chunk = get_chunk(chunk_id)
+    if chunk is None:
+        raise HTTPException(status_code=404, detail="Chunk not found.")
+    text = (body.text if body is not None else None) or chunk["content"]
+    if not text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Chunk has no content and no text was provided.",
+        )
+    try:
+        embedding = embed_text(text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    stored = update_chunk_embedding(chunk_id, embedding)
+    return {"chunk_id": chunk_id, "stored": stored}

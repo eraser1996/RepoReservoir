@@ -10,6 +10,31 @@ def _content_hash(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
+def get_chunk(chunk_id: str) -> dict | None:
+    """Return a chunk by id (id, content, repo, path, chunk_type, name, etc.) or None."""
+    query = """
+        select id, repo, path, chunk_type, name, start_line, end_line, content
+        from chunks
+        where id = %s
+    """
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, (chunk_id,))
+            row = cur.fetchone()
+    if not row:
+        return None
+    return {
+        "id": str(row[0]),
+        "repo": row[1],
+        "path": row[2],
+        "chunk_type": row[3],
+        "name": row[4],
+        "start_line": row[5],
+        "end_line": row[6],
+        "content": row[7] or "",
+    }
+
+
 def save_chunks_for_file(
     raw_file_id: str,
     repo: str,

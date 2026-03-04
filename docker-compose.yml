@@ -26,6 +26,7 @@ services:
             GITHUB_APP_ID: ${GITHUB_APP_ID:-}
             GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
             WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+            OPENAI_API_KEY: ${OPENAI_API_KEY:-}
         ports:
             - "8000:8000"
         depends_on:

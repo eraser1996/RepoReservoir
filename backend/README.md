@@ -30,7 +30,18 @@ uvicorn app.main:app --reload
 - Dashboard overview: `GET http://localhost:8000/dashboard/org-overview`
 - Dashboard duplicates: `GET http://localhost:8000/dashboard/duplicate-clusters`
 - Dashboard capabilities: `GET http://localhost:8000/dashboard/capability-summary`
+- Similar chunks: `POST http://localhost:8000/chunks/similar` (body: `embedding` or `chunk_id`, plus `top_k`)
+- Store chunk embedding: `POST http://localhost:8000/chunks/{chunk_id}/embed` (requires `OPENAI_API_KEY`)
+- Ingest one file (no webhook): `POST http://localhost:8000/ingest/file` (body: `repo`, `path`, `content`, optional `commit_sha`) — for testing chunking and vectors without GitHub
 
-Set `DATABASE_URL` (or PG env vars) in `.env` before running locally.
+Set `DATABASE_URL` (or PG env vars) in `.env` before running locally. Set `OPENAI_API_KEY` to use the chunk embedding endpoint.
+
+### Migrations (existing DBs)
+
+If the database was created before the vector setup, run the embedding migration once:
+
+```bash
+docker exec -i reservoir-db psql -U reservoir -d reservoirai < backend/migrations/001_add_chunks_embedding.sql
+```
 
 See [../docs/setup.md](../docs/setup.md) for full setup.
