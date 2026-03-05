@@ -1,0 +1,65 @@
+{
+  "label": "baseline",
+  "api_base": "http://localhost:8000",
+  "dataset_path": "../docs/pilot/baseline-dataset.sample.json",
+  "metrics": {
+    "total_requests": 5,
+    "successful_requests": 5,
+    "failed_requests": 0,
+    "failure_rate_percent": 0.0,
+    "latency_ms": {
+      "avg": 55.16,
+      "p50": 52.33,
+      "p95": 94.65,
+      "max": 105.1
+    },
+    "ingest_chunk_counts": {
+      "samples": 3,
+      "avg": 1.33,
+      "min": 1,
+      "max": 2
+    },
+    "duplicate_clusters": {
+      "cluster_count": 0,
+      "top_cluster_occurrences": 0,
+      "cross_repo_cluster_percent": 0.0
+    }
+  },
+  "raw_results": [
+    {
+      "endpoint": "/ingest/file",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 22.19,
+      "chunk_count": 2
+    },
+    {
+      "endpoint": "/ingest/file",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 52.81,
+      "chunk_count": 1
+    },
+    {
+      "endpoint": "/ingest/file",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 52.33,
+      "chunk_count": 1
+    },
+    {
+      "endpoint": "/webhook",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 43.35,
+      "chunk_count": 0
+    },
+    {
+      "endpoint": "/webhook",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 105.1,
+      "chunk_count": 0
+    }
+  ]
+}

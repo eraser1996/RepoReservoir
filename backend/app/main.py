@@ -1,7 +1,10 @@
 """ReservoirAI backend — FastAPI app."""
 import asyncio
 import logging
+import threading
+import time
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -9,7 +12,23 @@ from pydantic import BaseModel, Field
 
 from fastapi import HTTPException
 
-from app.config import has_openai_config, WEBHOOK_SECRET
+from app.config import (
+    EMBEDDING_MAX_CONCURRENT,
+    EMBEDDING_MAX_REQUESTS_PER_DAY,
+    EMBEDDING_MAX_TEXT_CHARS,
+    EMBEDDING_MIN_INTERVAL_MS,
+    EMBEDDING_SCOPE_ENFORCED,
+    GITHUB_APP_ID,
+    GITHUB_APP_PRIVATE_KEY,
+    LOG_FORMAT,
+    LOG_LEVEL,
+    WEBHOOK_SECRET,
+    has_database_config,
+    is_path_excluded_by_pilot_scope,
+    is_repo_in_pilot_scope,
+    has_openai_config,
+)
+from app.logging_setup import configure_logging
 from embedding import embed_text
 from github.webhook import verify_signature, is_pr_merged_event, handle_pr_merged
 from store.analytics import (
@@ -17,9 +36,8 @@ from store.analytics import (
     get_duplicate_clusters,
     get_org_overview_metrics,
 )
-from store.chunks import get_chunk, save_chunks_for_file
-from store.db import ensure_vector_schema
-from store.raw_files import save_raw_file
+from store.chunks import get_chunk, save_raw_file_with_chunks
+from store.db import ensure_vector_schema, get_connection
 from store.vectors import (
     EMBEDDING_DIM,
     find_similar_chunks,
@@ -27,8 +45,71 @@ from store.vectors import (
     update_chunk_embedding,
 )
 
-logging.basicConfig(level=logging.INFO)
+configure_logging(level=LOG_LEVEL, log_format=LOG_FORMAT)
 logger = logging.getLogger(__name__)
+
+_embedding_semaphore = threading.BoundedSemaphore(EMBEDDING_MAX_CONCURRENT)
+_embedding_guardrails_lock = threading.Lock()
+_last_embedding_request_at = 0.0
+_embedding_request_day = datetime.now(UTC).date()
+_embedding_requests_today = 0
+
+
+def _enforce_embedding_guardrails(chunk: dict, text: str) -> None:
+    """Apply pilot embedding limits for scope, rate, and daily request budget."""
+    global _last_embedding_request_at
+    global _embedding_request_day
+    global _embedding_requests_today
+
+    if EMBEDDING_SCOPE_ENFORCED:
+        in_scope, scope_reason = is_repo_in_pilot_scope(chunk["repo"])
+        if not in_scope:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Embedding blocked for repo outside pilot scope: {scope_reason}",
+            )
+        if is_path_excluded_by_pilot_scope(chunk["path"]):
+            raise HTTPException(
+                status_code=403,
+                detail="Embedding blocked for path excluded by pilot scope.",
+            )
+
+    if len(text) > EMBEDDING_MAX_TEXT_CHARS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Embedding text exceeds max length "
+                f"({EMBEDDING_MAX_TEXT_CHARS} characters)."
+            ),
+        )
+
+    with _embedding_guardrails_lock:
+        now = time.time()
+        today = datetime.now(UTC).date()
+
+        if today != _embedding_request_day:
+            _embedding_request_day = today
+            _embedding_requests_today = 0
+
+        if _embedding_requests_today >= EMBEDDING_MAX_REQUESTS_PER_DAY:
+            raise HTTPException(
+                status_code=429,
+                detail="Embedding daily request budget reached.",
+            )
+
+        min_interval_seconds = EMBEDDING_MIN_INTERVAL_MS / 1000.0
+        wait_seconds = (_last_embedding_request_at + min_interval_seconds) - now
+        if wait_seconds > 0:
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Embedding rate limit reached. "
+                    f"Retry in {int(wait_seconds * 1000)} ms."
+                ),
+            )
+
+        _last_embedding_request_at = now
+        _embedding_requests_today += 1
 
 
 @asynccontextmanager
@@ -65,8 +146,18 @@ class HealthResponse(BaseModel):
 
     status: str = Field(
         ...,
-        description="Always 'ok' when the service is up.",
+        description="Overall status. 'ok' when DB/config checks pass.",
         json_schema_extra={"example": "ok"},
+    )
+    database_configured: bool = Field(..., json_schema_extra={"example": True})
+    database_reachable: bool = Field(..., json_schema_extra={"example": True})
+    webhook_secret_configured: bool = Field(
+        ...,
+        json_schema_extra={"example": True},
+    )
+    github_app_configured: bool = Field(
+        ...,
+        json_schema_extra={"example": True},
     )
 
 
@@ -145,13 +236,35 @@ class SimilarRequest(BaseModel):
         None,
         description="Chunk UUID to use that chunk's stored embedding. Omit if using embedding.",
     )
-    top_k: int = Field(10, ge=1, le=100, description="Maximum number of results.")
+    top_k: int = Field(20, ge=1, le=50, description="Maximum number of results.")
     min_similarity: float | None = Field(
         None,
         ge=0,
         le=1,
         description="Optional minimum cosine similarity (0–1).",
     )
+    repo: str | None = Field(
+        None,
+        description="Optional repo filter (exact match, e.g. org/repo).",
+    )
+    path_prefix: str | None = Field(
+        None,
+        description="Optional path prefix filter (e.g. src/services).",
+    )
+
+
+def _is_database_reachable() -> bool:
+    """Run a lightweight DB probe for /health contract."""
+    if not has_database_config():
+        return False
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("select 1")
+                cursor.fetchone()
+        return True
+    except Exception:
+        return False
 
 
 class SimilarChunkItem(BaseModel):
@@ -209,7 +322,27 @@ class ManualEmbeddingRequest(BaseModel):
     description="Returns service status. Use this to verify the API is running.",
 )
 def health() -> dict:
-    return {"status": "ok"}
+    database_configured = has_database_config()
+    database_reachable = _is_database_reachable()
+    webhook_secret_configured = bool(WEBHOOK_SECRET)
+    github_app_configured = bool(GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY)
+
+    status = "ok"
+    if not (
+        database_configured
+        and database_reachable
+        and webhook_secret_configured
+        and github_app_configured
+    ):
+        status = "degraded"
+
+    return {
+        "status": status,
+        "database_configured": database_configured,
+        "database_reachable": database_reachable,
+        "webhook_secret_configured": webhook_secret_configured,
+        "github_app_configured": github_app_configured,
+    }
 
 
 @app.get(
@@ -282,7 +415,7 @@ class IngestFileResponse(BaseModel):
 )
 def ingest_file(body: IngestFileRequest) -> dict:
     """Ingest one file and return raw file id and chunk ids."""
-    raw_id = save_raw_file(
+    raw_id, chunk_ids = save_raw_file_with_chunks(
         repo=body.repo,
         path=body.path,
         commit_sha=body.commit_sha,
@@ -290,8 +423,7 @@ def ingest_file(body: IngestFileRequest) -> dict:
         content=body.content,
     )
     if not raw_id:
-        raise HTTPException(status_code=500, detail="Failed to save raw file.")
-    chunk_ids = save_chunks_for_file(raw_id, body.repo, body.path, body.content)
+        raise HTTPException(status_code=500, detail="Failed to ingest file.")
     return {"raw_file_id": raw_id, "chunk_ids": chunk_ids}
 
 
@@ -318,10 +450,12 @@ async def webhook(request: Request) -> Response:
 
     event = request.headers.get("X-GitHub-Event", "")
     if event != "pull_request":
+        logger.info("Ignoring non-pull_request webhook event", extra={"event": event})
         return Response(status_code=200)
 
     payload = await request.json()
     if not is_pr_merged_event(payload):
+        logger.info("Ignoring non-merged pull_request webhook event")
         return Response(status_code=200)
 
     # Respond immediately, process in background
@@ -369,7 +503,12 @@ def chunks_similar(body: SimilarRequest) -> dict:
             detail="Provide exactly one of embedding or chunk_id.",
         )
     results = find_similar_chunks(
-        embedding, top_k=body.top_k, min_similarity=body.min_similarity
+        embedding,
+        top_k=body.top_k,
+        min_similarity=body.min_similarity,
+        repo=body.repo,
+        path_prefix=body.path_prefix,
+        exclude_chunk_id=body.chunk_id,
     )
     return {"chunks": results}
 
@@ -429,15 +568,38 @@ def chunk_embed(chunk_id: str, body: EmbedRequest | None = None) -> dict:
     chunk = get_chunk(chunk_id)
     if chunk is None:
         raise HTTPException(status_code=404, detail="Chunk not found.")
+
     text = (body.text if body is not None else None) or chunk["content"]
     if not text.strip():
         raise HTTPException(
             status_code=400,
             detail="Chunk has no content and no text was provided.",
         )
+
+    _enforce_embedding_guardrails(chunk=chunk, text=text)
+
+    acquired = _embedding_semaphore.acquire(blocking=False)
+    if not acquired:
+        raise HTTPException(
+            status_code=429,
+            detail="Embedding concurrency limit reached.",
+        )
+
     try:
         embedding = embed_text(text)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        _embedding_semaphore.release()
+
     stored = update_chunk_embedding(chunk_id, embedding)
+    logger.info(
+        "Stored embedding for chunk",
+        extra={
+            "chunk_id": chunk_id,
+            "repo": chunk["repo"],
+            "path": chunk["path"],
+            "stored": stored,
+        },
+    )
     return {"chunk_id": chunk_id, "stored": stored}

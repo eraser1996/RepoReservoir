@@ -1,182 +1,112 @@
-# ReservoirAI — Project Goal
+# ReservoirAI Pilot Goal (Week 1-3 Follow-Up Sprint)
 
-**Organizational Memory for AI-Native Engineering**
+ReservoirAI is already an MVP. This 3-week sprint is not a rebuild.
+The goal is to make the current product reliable enough for one real pilot org.
 
----
+## Success Contract (locked on Day 1)
 
-## Project Name & Tagline
+By end of Week 3, all of the following must be true:
 
-**ReservoirAI**
+- One GitHub org is connected and scoped.
+- At least 3 repositories are indexed.
+- At least 10 merged PRs are processed end-to-end.
+- One duplicate cluster report is generated and validated by code inspection.
+- One pilot playback deck is produced with findings and next actions.
 
-**Tagline:** Organizational Memory for AI-Native Engineering
+## Scope for This Sprint
 
-**Other strong options (backup list):**
-- CodeReservoir
-- OrgGraph
-- ForgeMind
-- CapStack
-- Reposphere
-- DevLake
+Included:
 
-ReservoirAI is clean and expandable.
+- Ingestion reliability and deterministic skip behavior.
+- Chunking quality hardening and parser fallback coverage.
+- Analytics correctness for dashboard trust.
+- Similarity query guardrails for pilot operators.
+- Minimal operations readiness (health checks, structured logs, runbook).
 
----
+Explicitly excluded for this window:
 
-## One-Sentence Summary
+- PR comment bot.
+- Advanced multi-model orchestration.
+- Enterprise deployment platform work.
+- Large dashboard redesign.
 
-ReservoirAI gives AI coding tools full organizational context by detecting duplicate logic and mapping capabilities across GitHub repositories.
+## Phase Plan
 
-**Shorter:** We give engineering teams organizational memory.
+### Phase 0 (Day 1-2): Baseline and scope freeze
 
----
+- Freeze pilot org/repo scope.
+- Freeze file scope: code only.
+- Freeze exclusions: `vendor/`, generated files, binary assets, docs-only paths.
+- Establish baseline metrics from test corpus + real merged PR events:
+    - ingestion failure rate
+    - average ingestion latency
+    - chunk volume distribution
 
-## The Wedge (MVP Focus)
+### Phase 1 (Week 1): Reliability hardening
 
-**We are NOT building:**
-- A GitHub competitor
-- A Copilot clone
-- A knowledge graph platform
+- Webhook reliability:
+    - signature verification tests
+    - merged-event gating tests
+    - GitHub API failure path tests
+    - persistence failure-path tests
+- File safeguards:
+    - deterministic binary/non-code skip handling
+    - structured skip reason logging and counters
+- Data integrity:
+    - per-file transactional ingestion semantics
 
-**We ARE building:**
-- Cross-repo duplicate + capability detection for GitHub orgs.
+Week 1 gate:
 
-That’s the wedge.
+- Replay merged PR payloads with no unhandled exceptions.
+- Skip reasons are deterministic and reproducible.
+- Replays produce stable ingestion outputs.
 
----
+### Phase 2 (Week 2): Chunk and signal quality
 
-## 8–10 Week Scrappy Timeline
+- Parser robustness coverage:
+    - syntax errors
+    - unicode
+    - large files
+    - nested constructs
+- Analytics correctness tests for:
+    - org overview
+    - duplicate clusters
+    - capability summary
+- Similarity query usability:
+    - repo/path filtering
+    - bounded result limits with sensible defaults
 
-This assumes nights/weekends + strong focus.
+Week 2 gate:
 
-### Week 1: GitHub App + Webhook
-- Create GitHub App
-- Handle PR merged events
-- Fetch changed files
-- Store raw file data  
-**Deliverable:** ✔ Installable GitHub integration
+- Run a fixed golden dataset.
+- Duplicate metrics remain stable within expected delta.
+- Top duplicate clusters have improved precision.
 
-### Week 2: Code Chunking Engine
-- Parse files into functions/classes
-- Generate SHA hash per chunk
-- Store structured chunks in DB  
-**Deliverable:** ✔ Structured code units stored (No AI yet.)
+### Phase 3 (Week 3): Pilot operations and narrative
 
-### Week 3: Database + Vector Setup
-- Postgres
-- pgvector extension
-- Store embeddings
-- Create similarity query  
-**Deliverable:** ✔ You can run vector similarity queries
+- Ops essentials:
+    - structured logs
+    - enriched `/health` (DB + critical config)
+    - webhook troubleshooting + reprocessing runbook
+- Controlled embedding workflow:
+    - explicit run scope
+    - bounded concurrency/rate
+    - spend guardrails
+- Pilot execution:
+    - run scoped org end-to-end
+    - produce insight report
+    - capture operator notes
+    - rank post-pilot backlog
 
-**Done criteria (implemented):**
-- Manual flow works: ingest file → store/generate embedding → similarity search.
-- Automated coverage exists for vector API/store and pgvector integration.
+Week 3 gate:
 
-### Week 4: BYOM Adapter
-- Define model interface:
-  ```ts
-  interface IntelligenceModel {
-    embed(text: string): Promise<number[]>
-    summarize(text: string): Promise<string>
-  }
-  ```
-- Default: OpenAI
-- Allow override: Custom endpoint, Custom key  
-**Deliverable:** ✔ Model is pluggable — you are officially BYOM-ready.
+- Go/no-go review against the success contract.
+- Decide next 4-week plan:
+    - production hardening, or
+    - selective feature expansion.
 
-### Week 5: Duplicate Detection
-- Generate embeddings
-- Compare against existing chunks
-- Assign duplicate clusters
-- Define threshold
-- Store cluster relationships  
-**Deliverable:** ✔ Cross-repo duplicate detection works — **this is your core value.**
+## Operating Assumptions
 
-### Week 6: Base Agent v1
-- Agent does only:
-  - Generate 5-word capability tag
-  - Create short summary
-  - Attach to chunk
-  - Link duplicates
-- No orchestration. No fancy agents.  
-**Deliverable:** ✔ Every chunk has semantic meaning
-
-### Week 7–8: Dashboard
-Simple UI:
-- **Org Overview** — repos indexed, chunks analyzed, % duplication
-- **Duplicate clusters** — Duplicate Explorer: show similar chunks, similarity %, repo location
-- **Capability View** — list of tags, where used  
-**Deliverable:** ✔ Demo-ready product
-
-### Optional Week 9: PR Comment Bot
-- On merge: if duplicate detected → comment in PR: *"Similar logic exists in repo X (82% match)"*  
-This makes it feel integrated.
-
----
-
-## Implementation Stack (Keep It Lean)
-
-- **Backend:** Python, FastAPI, GitHub API client
-- **Database:** PostgreSQL + pgvector
-- **Frontend:** Python, Streamlit
-- **Deploy:** Vercel, Railway or Fly.io
-
-Nothing exotic.
-
----
-
-## How This Becomes Sellable
-
-After indexing 5–10 repos, you can say:
-
-- “You have 17% duplicate logic.”
-- “JWT implemented 6 times.”
-- “Pagination logic duplicated 14 times.”
-- “AI is re-writing existing patterns.”
-
-That is executive-level insight.
-
----
-
-## Founder Mindset (Shamble Mode)
-
-You are not building perfection.
-
-You are building:
-- A sharp wedge
-- A measurable insight
-- A story that scales
-
-**Real goal in 90 days:**
-- 5 beta users
-- 2 paying customers
-- 1 strong testimonial
-
-That’s it.
-
----
-
-## Long-Term Vision (Do NOT Build Yet)
-
-Later:
-- Architecture drift detection
-- Policy agents
-- Org knowledge graph
-- AI governance overlay
-- Multi-model orchestration
-- VPC deployments
-- Enterprise security layer
-
-**But right now?** Duplicate + capability detection. Stay ruthless.
-
----
-
-## Immediate Next 7-Day Plan
-
-**Day 1–2:** Register domain, create GitHub App  
-
-**Day 3–4:** Webhook + file fetch working  
-
-**Day 5–7:** Basic chunk storage in DB  
-
-That’s momentum.
+- Solo, part-time execution requires strict sequencing.
+- High-leverage reliability work is prioritized over new surface area.
+- Real pilot signal matters more than feature breadth.

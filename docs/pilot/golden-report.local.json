@@ -1,0 +1,108 @@
+{
+  "label": "golden",
+  "api_base": "http://localhost:8000",
+  "dataset_path": "../docs/pilot/golden-dataset.sample.json",
+  "metrics": {
+    "total_requests": 5,
+    "successful_requests": 5,
+    "failed_requests": 0,
+    "failure_rate_percent": 0.0,
+    "latency_ms": {
+      "avg": 42.05,
+      "p50": 43.96,
+      "p95": 53.47,
+      "max": 53.81
+    },
+    "ingest_chunk_counts": {
+      "samples": 3,
+      "avg": 1.33,
+      "min": 1,
+      "max": 2
+    },
+    "duplicate_clusters": {
+      "cluster_count": 4,
+      "top_cluster_occurrences": 2,
+      "cross_repo_cluster_percent": 0.0
+    }
+  },
+  "raw_results": [
+    {
+      "endpoint": "/ingest/file",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 17.45,
+      "chunk_count": 2
+    },
+    {
+      "endpoint": "/ingest/file",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 53.81,
+      "chunk_count": 1
+    },
+    {
+      "endpoint": "/ingest/file",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 52.12,
+      "chunk_count": 1
+    },
+    {
+      "endpoint": "/webhook",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 42.88,
+      "chunk_count": 0
+    },
+    {
+      "endpoint": "/webhook",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 43.96,
+      "chunk_count": 0
+    }
+  ],
+  "baseline_delta": {
+    "failure_rate_delta": 0.0,
+    "avg_latency_ms_delta": -13.11,
+    "avg_chunk_count_delta": 0.0,
+    "duplicate_cluster_count_delta": 4.0,
+    "duplicate_cross_repo_percent_delta": 0.0,
+    "top_duplicate_occurrences_delta": 2.0
+  },
+  "gate": {
+    "passed": true,
+    "checks": {
+      "failure_rate_delta": {
+        "value": 0.0,
+        "max_allowed": 1.0,
+        "passed": true
+      },
+      "avg_latency_ms_delta": {
+        "value": -13.11,
+        "max_allowed": 50.0,
+        "passed": true
+      },
+      "avg_chunk_count_delta": {
+        "value": 0.0,
+        "min_allowed": -1.0,
+        "passed": true
+      },
+      "duplicate_cluster_count_delta": {
+        "value": 4.0,
+        "min_allowed": 0.0,
+        "passed": true
+      },
+      "duplicate_cross_repo_percent_delta": {
+        "value": 0.0,
+        "min_allowed": -2.0,
+        "passed": true
+      },
+      "top_duplicate_occurrences_delta": {
+        "value": 2.0,
+        "min_allowed": 0.0,
+        "passed": true
+      }
+    }
+  }
+}

@@ -1,87 +1,93 @@
-# How to launch ReservoirAI
+# Launch and Pilot Run Guide
 
-Quick reference to run the backend and frontend locally.
+This guide is for Week 1-3 pilot execution, not feature development.
+The objective is reliable ingestion and trustworthy duplicate insights.
 
-**Prerequisites:** Python 3 installed and on PATH. On Windows, if `python` isn't found, use `py` instead.
+## 1. Start services
 
----
-
-## 0. All-in-one Docker (backend + frontend + db)
-
-From the repo root:
+From repo root:
 
 ```bash
 docker compose up --build
 ```
 
-Open:
+Primary URLs:
 
-- Frontend: http://localhost:8501
-- Backend: http://localhost:8000
-- API docs: http://localhost:8000/docs
+- Backend API: `http://localhost:8000`
+- API docs: `http://localhost:8000/docs`
+- Frontend dashboard: `http://localhost:8501`
 
----
+## 2. Verify health contract
 
-## 1. Backend (API)
-
-Open a terminal. From the repo root:
+Call:
 
 ```bash
-cd backend
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
+curl http://localhost:8000/health
 ```
 
-**Windows:** Use `py` instead of `python` if needed.
+Expected shape:
 
-When you see **Uvicorn running on http://127.0.0.1:8000**, the backend is up.
+- `status`: `ok` for pilot readiness
+- `database_configured`: `true`
+- `database_reachable`: `true`
+- `webhook_secret_configured`: `true`
+- `github_app_configured`: `true`
 
-| What                  | URL                          |
-| --------------------- | ---------------------------- |
-| Health check          | http://localhost:8000/health |
-| Swagger UI (API docs) | http://localhost:8000/docs   |
-| ReDoc                 | http://localhost:8000/redoc  |
+If `status` is `degraded`, do not run pilot ingestion until fixed.
 
-Leave this terminal open.
+## 3. Pilot scope freeze checklist (Phase 0)
 
----
+Before running real PR events:
 
-## 2. Frontend (dashboard)
+- Pick one pilot org.
+- Pick pilot repos (target at least 3).
+- Confirm file scope is code-only.
+- Confirm exclusions:
+    - `vendor/`
+    - docs-only paths
+    - generated artifacts
+    - binary assets
 
-Open a **second** terminal. From the repo root:
+Record this in your pilot notes before continuing.
 
-```bash
-cd frontend
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
-```
+## 4. Baseline run checklist
 
-**Windows:** Use `py` instead of `python` if needed.
+Use `POST /ingest/file` for deterministic baseline and at least 2 real merged PRs.
+Track:
 
-When Streamlit says **Local URL: http://localhost:8501**, open that in your browser. The dashboard uses the backend at `http://localhost:8000` by default (change it in the sidebar if your API runs elsewhere).
+- failure count
+- average ingest latency
+- chunk count distribution
+- top skip reasons
 
-For the sidebar **API docs (Swagger)** link:
+For repeatable collection and report output, use:
 
-- Set **API docs URL** to a browser-reachable host URL (usually `http://localhost:8000`).
-- If frontend runs in Docker, keep backend API URL as `http://backend:8000` for service calls, and keep docs URL as `http://localhost:8000` for browser navigation.
+- `docs/pilot/README.md`
+- `backend/scripts/pilot_baseline_runner.py`
 
-### Troubleshooting: `DNS_PROBE_FINISHED_NXDOMAIN` on `http://backend:8000/docs`
+## 5. Pilot execution sequence (Week 3)
 
-- `backend` works only inside Docker Compose networking.
-- In browser links, use `http://localhost:8000/docs`.
-- If needed, restart frontend after env changes:
+1. Replay or trigger merged PR events for pilot repos.
+2. Confirm webhook responses are `200` with no backend crashes.
+3. Validate dashboard endpoints:
+    - `GET /dashboard/org-overview`
+    - `GET /dashboard/duplicate-clusters`
+    - `GET /dashboard/capability-summary`
+4. Run duplicate exploration and confirm at least one cluster by direct code review.
+5. Produce pilot insight report and playback deck.
 
-```bash
-docker compose up -d --build frontend
-```
+## 6. Operator recovery playbook (minimal)
 
----
+When webhook ingestion fails for some files:
 
-## Summary
+1. Check backend logs for `skip_reasons` and `failed_files` counters.
+2. Fix configuration or permission issues first.
+3. Reprocess by re-delivering the webhook event from GitHub, or replay using test payloads.
+4. Confirm stable outputs across replay runs.
 
-| Service              | URL                   | Terminal |
-| -------------------- | --------------------- | -------- |
-| Backend (FastAPI)    | http://localhost:8000 | 1st      |
-| Frontend (Streamlit) | http://localhost:8501 | 2nd      |
+## 7. Embedding execution safety (pilot)
 
-Start the backend first, then the frontend. For full setup (GitHub App, Supabase, `.env`), see [setup.md](setup.md).
+- Trigger embedding runs manually.
+- Use explicit repo/path scope only.
+- Keep query limits bounded (`top_k <= 50`).
+- Avoid bulk full-org embedding jobs during pilot.

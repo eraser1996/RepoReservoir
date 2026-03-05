@@ -120,7 +120,7 @@ def test_find_similar_chunks_returns_ordered_results(mock_get_connection):
     call_args = mock_cursor.execute.call_args[0]
     assert "<=>" in call_args[0]
     assert "order by" in call_args[0].lower()
-    assert call_args[1][2] == 10
+    assert call_args[1][-1] == 10
 
 
 @patch("store.vectors.get_connection")

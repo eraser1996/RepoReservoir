@@ -1,7 +1,7 @@
-"""Tests for store.chunks (save_chunks_for_file, content_hash)."""
+"""Tests for store.chunks storage and transactional helpers."""
 from unittest.mock import MagicMock, patch
 
-from store.chunks import _content_hash, save_chunks_for_file
+from store.chunks import _content_hash, save_chunks_for_file, save_raw_file_with_chunks
 
 
 def test_content_hash_stable():
@@ -81,3 +81,66 @@ def test_save_chunks_for_file_fallback_single_chunk(mock_get_connection):
     assert insert_params[4] == "readme.txt"
     assert insert_params[8] is not None
     mock_connection.commit.assert_called_once()
+
+
+@patch("store.chunks.save_chunks_for_file")
+@patch("store.raw_files.save_raw_file")
+@patch("store.chunks.get_connection")
+def test_save_raw_file_with_chunks_commits_transaction(
+    mock_get_connection,
+    mock_save_raw,
+    mock_save_chunks,
+):
+    """save_raw_file_with_chunks commits when both inserts succeed."""
+    mock_connection_cm = MagicMock()
+    mock_connection = MagicMock()
+    mock_get_connection.return_value = mock_connection_cm
+    mock_connection_cm.__enter__.return_value = mock_connection
+
+    mock_save_raw.return_value = "raw-id"
+    mock_save_chunks.return_value = ["chunk-1", "chunk-2"]
+
+    raw_id, chunk_ids = save_raw_file_with_chunks(
+        repo="org/repo",
+        path="app.py",
+        commit_sha="abc123",
+        pr_number=12,
+        content="def a():\n    pass\n",
+    )
+
+    assert raw_id == "raw-id"
+    assert chunk_ids == ["chunk-1", "chunk-2"]
+    mock_connection.commit.assert_called_once()
+    mock_connection.rollback.assert_not_called()
+
+
+@patch("store.chunks.save_chunks_for_file")
+@patch("store.raw_files.save_raw_file")
+@patch("store.chunks.get_connection")
+def test_save_raw_file_with_chunks_rolls_back_on_error(
+    mock_get_connection,
+    mock_save_raw,
+    mock_save_chunks,
+):
+    """save_raw_file_with_chunks rolls back transaction on chunk write failure."""
+    mock_connection_cm = MagicMock()
+    mock_connection = MagicMock()
+    mock_get_connection.return_value = mock_connection_cm
+    mock_connection_cm.__enter__.return_value = mock_connection
+
+    mock_save_raw.return_value = "raw-id"
+    mock_save_chunks.side_effect = RuntimeError("chunk insert failure")
+
+    try:
+        save_raw_file_with_chunks(
+            repo="org/repo",
+            path="app.py",
+            commit_sha="abc123",
+            pr_number=12,
+            content="def a():\n    pass\n",
+        )
+        assert False, "Expected RuntimeError"
+    except RuntimeError:
+        pass
+
+    mock_connection.rollback.assert_called_once()
