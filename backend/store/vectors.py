@@ -58,28 +58,27 @@ def find_similar_chunks(
                1 - (embedding <=> %s::vector) as similarity
         from chunks
         where embedding is not null
-          and (%s is null or repo = %s)
-          and (%s is null or path like (%s || '%%'))
-          and (%s is null or id::text <> %s)
-        order by embedding <=> %s::vector
-        limit %s
     """
+    params: list[object] = [emb_str]
+
+    if repo is not None:
+        query += " and repo = %s"
+        params.append(repo)
+
+    if path_prefix is not None:
+        query += " and path like %s"
+        params.append(f"{path_prefix}%")
+
+    if exclude_chunk_id is not None:
+        query += " and id::text <> %s"
+        params.append(exclude_chunk_id)
+
+    query += " order by embedding <=> %s::vector limit %s"
+    params.extend([emb_str, top_k])
+
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                query,
-                (
-                    emb_str,
-                    repo,
-                    repo,
-                    path_prefix,
-                    path_prefix,
-                    exclude_chunk_id,
-                    exclude_chunk_id,
-                    emb_str,
-                    top_k,
-                ),
-            )
+            cur.execute(query, params)
             rows = cur.fetchall()
     out = []
     for r in rows:
