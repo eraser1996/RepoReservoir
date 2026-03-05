@@ -18,6 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - API: `POST /chunks/similar` (by embedding or chunk_id), `POST /chunks/{chunk_id}/embed` (OpenAI).
 - Config: `OPENAI_API_KEY`; optional for embedding generation.
 - Tests for vector store and vector API endpoints.
+- Provider-agnostic endpoint `POST /chunks/{chunk_id}/embedding` for storing precomputed vectors.
+- Integration test `backend/tests/test_vector_integration.py` to verify pgvector-backed similarity end-to-end.
+
+### Changed
+
+- Backend startup now auto-runs idempotent vector schema convergence for existing DB volumes.
 
 ## [0.2.0] - 2026-03-02
 

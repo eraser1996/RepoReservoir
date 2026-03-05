@@ -227,6 +227,15 @@ Set backend URL in sidebar if you are not using `http://localhost:8000`.
     - Non-PR events and unmerged PR events are ignored with `200`.
     - Invalid signature returns `401`.
 
+### Vector endpoints (Week 3)
+
+- `POST /chunks/similar`
+    - Similarity search by input `embedding` or existing `chunk_id`.
+- `POST /chunks/{chunk_id}/embedding`
+    - Stores a precomputed embedding vector (provider-agnostic).
+- `POST /chunks/{chunk_id}/embed`
+    - Generates embedding from OpenAI and stores it (requires `OPENAI_API_KEY`).
+
 Use interactive API docs:
 
 - Swagger UI: `http://localhost:8000/docs`
@@ -311,15 +320,19 @@ docker compose up -d --build frontend
 
 ## Current scope and limitations
 
-This repository currently provides hash-based duplicate detection and capability aggregation over ingested chunk metadata.
+This repository currently provides hash-based duplicate detection, vector similarity retrieval, and capability aggregation over ingested chunk metadata.
 
 Not yet implemented in MVP code path:
 
-- Embedding generation and vector similarity retrieval
 - LLM summarization/capability labeling agent
 - PR comment automation
 
-These are part of the roadmap described in `PROJECT_GOAL.md`.
+Week 3 completion checks:
+
+- Manual flow: `POST /ingest/file` → store/generate chunk embedding → `POST /chunks/similar`
+- Automated flow: vector API/store tests plus pgvector integration test in `backend/tests/test_vector_integration.py`
+
+Roadmap details remain in `PROJECT_GOAL.md`.
 
 ---
 

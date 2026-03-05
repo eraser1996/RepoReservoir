@@ -173,7 +173,7 @@ def test_get_chunk_embedding_parses_vector_string(mock_get_connection):
     mock_cursor = MagicMock()
     # pgvector returns vector as string like '[0.1,0.2,0.3,...]'
     mock_cursor.fetchone.return_value = (
-        "[0.1,0.2," + ",".join("0.0" for _ in range(EMBEDDING_DIM - 3)) + "]",
+        "[0.1,0.2," + ",".join("0.0" for _ in range(EMBEDDING_DIM - 2)) + "]",
     )
 
     mock_get_connection.return_value = mock_connection_cm
