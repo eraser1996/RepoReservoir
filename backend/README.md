@@ -150,6 +150,36 @@ python cli.py scan --api-base http://localhost:8000
 
 Optional: `--limit-clusters` (default 100) and `--limit-capabilities` (default 200) control how many duplicate clusters and capabilities are fetched. The report shows repositories analyzed, files and functions, top reused capabilities, duplicate clusters, AI generation signals (heuristic), and org duplication rate.
 
+### Pilot baseline/golden (CLI)
+
+The same baseline and golden dataset instrumentation can be run via the CLI.
+
+From repo root:
+
+```bash
+python -m backend pilot --dataset docs/pilot/baseline-dataset.sample.json --api-base http://localhost:8000 --label baseline --output docs/pilot/baseline-report.local.json
+```
+
+Golden run with gate (from repo root):
+
+```bash
+python -m backend pilot --dataset docs/pilot/golden-dataset.sample.json --api-base http://localhost:8000 --baseline-report docs/pilot/baseline-report.local.json --gate-config docs/pilot/golden-gate.sample.json --fail-on-gate --label golden --output docs/pilot/golden-report.local.json
+```
+
+From `backend/`: use `python cli.py pilot ...` with the same options. Optional: `--webhook-secret` when the dataset includes webhook payloads.
+
+### Insight report (CLI)
+
+Generate the pilot insight report markdown from baseline and/or golden report JSON.
+
+From repo root:
+
+```bash
+python -m backend report --baseline-report docs/pilot/baseline-report.local.json --golden-report docs/pilot/golden-report.local.json --output docs/pilot/insight-report.md
+```
+
+Provide at least one of `--baseline-report` or `--golden-report`. Use `--template` to override the default template path; omit `--output` to print to stdout.
+
 ### Migrations (existing DBs)
 
 On backend startup, the service now runs idempotent schema convergence for vector support:

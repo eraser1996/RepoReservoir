@@ -17,12 +17,13 @@
 
 ## Quantitative Summary
 
-- Baseline report: `docs/pilot/baseline-report.local.json`
-- Golden report: `docs/pilot/golden-report.local.json`
-- Failure rate:
-- Average latency:
-- Duplicate cluster count:
-- Cross-repo cluster percent:
+- Baseline report: `{{ baseline_report_path }}`
+- Golden report: `{{ golden_report_path }}`
+- Failure rate: {{ failure_rate_percent }}%
+- Average latency: {{ avg_latency_ms }} ms
+- Duplicate cluster count: {{ duplicate_cluster_count }}
+- Cross-repo cluster percent: {{ cross_repo_cluster_percent }}%
+- Gate passed: {{ gate_passed }}
 
 ## Top Duplicate Findings
 

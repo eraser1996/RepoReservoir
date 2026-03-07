@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections import Counter
 from pathlib import Path
@@ -187,7 +188,127 @@ def parse_args() -> argparse.Namespace:
         help="Max capabilities to fetch (default: 200).",
     )
 
+    pilot_parser = subparsers.add_parser(
+        "pilot",
+        help="Run baseline/golden dataset instrumentation against the API.",
+    )
+    pilot_parser.add_argument(
+        "--dataset",
+        required=True,
+        help="Path to dataset JSON with ingest_files and optional webhook_payloads.",
+    )
+    pilot_parser.add_argument(
+        "--api-base",
+        default="http://localhost:8000",
+        help="Base URL for backend API (default: http://localhost:8000).",
+    )
+    pilot_parser.add_argument(
+        "--webhook-secret",
+        default=None,
+        help="Webhook secret used to sign replay payloads.",
+    )
+    pilot_parser.add_argument(
+        "--baseline-report",
+        default=None,
+        help="Optional existing baseline report JSON to compute delta metrics.",
+    )
+    pilot_parser.add_argument(
+        "--output",
+        default=None,
+        help="Optional path to write report JSON. Prints to stdout when omitted.",
+    )
+    pilot_parser.add_argument(
+        "--label",
+        default="pilot-run",
+        help="Label for this run in the report output.",
+    )
+    pilot_parser.add_argument(
+        "--gate-config",
+        default=None,
+        help="Optional JSON file with acceptance thresholds for baseline deltas.",
+    )
+    pilot_parser.add_argument(
+        "--fail-on-gate",
+        action="store_true",
+        help="Exit with status 1 when gate checks fail.",
+    )
+
+    report_parser = subparsers.add_parser(
+        "report",
+        help="Generate pilot insight report markdown from baseline/golden report JSON.",
+    )
+    report_parser.add_argument(
+        "--baseline-report",
+        default=None,
+        help="Path to baseline report JSON.",
+    )
+    report_parser.add_argument(
+        "--golden-report",
+        default=None,
+        help="Path to golden report JSON (optional if only baseline is used).",
+    )
+    default_template = BACKEND_ROOT.parent / "docs" / "pilot" / "insight-report.template.md"
+    report_parser.add_argument(
+        "--template",
+        default=str(default_template),
+        help=f"Path to insight report template (default: {default_template}).",
+    )
+    report_parser.add_argument(
+        "--output",
+        default=None,
+        help="Path to write report markdown. Print to stdout when omitted.",
+    )
+
     return parser.parse_args()
+
+
+def cmd_pilot(args: argparse.Namespace) -> int:
+    """Run pilot baseline/golden instrumentation. Returns exit code."""
+    repo_root = BACKEND_ROOT.parent
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    from backend.scripts.pilot_baseline_runner import run_pilot
+
+    pilot_args = argparse.Namespace(
+        dataset=args.dataset,
+        api_base=args.api_base,
+        webhook_secret=args.webhook_secret,
+        baseline_report=args.baseline_report,
+        output=args.output,
+        label=args.label,
+        gate_config=args.gate_config,
+        fail_on_gate=args.fail_on_gate,
+    )
+    return run_pilot(pilot_args)
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    """Generate insight report markdown. Returns exit code."""
+    from app.insight_report import run_report
+
+    if not args.baseline_report and not args.golden_report:
+        print("Error: Provide at least one of --baseline-report or --golden-report.", file=sys.stderr)
+        return 1
+
+    try:
+        markdown = run_report(
+            args.template,
+            baseline_report_path=args.baseline_report,
+            golden_report_path=args.golden_report,
+            output_path=args.output,
+        )
+    except FileNotFoundError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    except json.JSONDecodeError as e:
+        print(f"Error: Invalid JSON in report file: {e}", file=sys.stderr)
+        return 1
+
+    if not args.output:
+        print(markdown)
+    else:
+        print(f"Wrote report to {args.output}")
+    return 0
 
 
 def main() -> int:
@@ -199,6 +320,10 @@ def main() -> int:
             limit_clusters=args.limit_clusters,
             limit_capabilities=args.limit_capabilities,
         )
+    if args.command == "pilot":
+        return cmd_pilot(args)
+    if args.command == "report":
+        return cmd_report(args)
     return 0
 
 

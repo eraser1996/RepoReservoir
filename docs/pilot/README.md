@@ -26,7 +26,13 @@ outside that scope.
 
 ## Run baseline instrumentation
 
-From `backend/`:
+From repo root (CLI):
+
+```bash
+python -m backend pilot --dataset docs/pilot/baseline-dataset.sample.json --api-base http://localhost:8000 --webhook-secret "$WEBHOOK_SECRET" --label baseline --output docs/pilot/baseline-report.sample.json
+```
+
+From `backend/` (script or CLI):
 
 ```bash
 python scripts/pilot_baseline_runner.py \
@@ -37,9 +43,17 @@ python scripts/pilot_baseline_runner.py \
   --output ../docs/pilot/baseline-report.sample.json
 ```
 
+Or `python cli.py pilot ...` with the same options (paths relative to `backend/`). See [backend/README.md](../backend/README.md) for full CLI options.
+
 ## Run golden dataset comparison
 
-From `backend/`:
+From repo root (CLI):
+
+```bash
+python -m backend pilot --dataset docs/pilot/golden-dataset.sample.json --api-base http://localhost:8000 --webhook-secret "$WEBHOOK_SECRET" --baseline-report docs/pilot/baseline-report.sample.json --gate-config docs/pilot/golden-gate.sample.json --fail-on-gate --label golden --output docs/pilot/golden-report.sample.json
+```
+
+From `backend/` (script or CLI):
 
 ```bash
 python scripts/pilot_baseline_runner.py \
@@ -61,3 +75,13 @@ The generated report includes:
 - duplicate cluster metrics (`cluster_count`, `top_cluster_occurrences`, `cross_repo_cluster_percent`)
 - optional deltas vs baseline report
 - optional gate result (`gate.passed` and per-check outcomes)
+
+## Generate insight report
+
+From repo root, generate the pilot insight report markdown from baseline and/or golden report JSON:
+
+```bash
+python -m backend report --baseline-report docs/pilot/baseline-report.local.json --golden-report docs/pilot/golden-report.local.json --output docs/pilot/insight-report.md
+```
+
+Provide at least one of `--baseline-report` or `--golden-report`. See [backend/README.md](../backend/README.md) for full options.

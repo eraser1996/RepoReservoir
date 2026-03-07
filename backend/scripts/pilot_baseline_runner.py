@@ -187,9 +187,8 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> int:
-    """Run instrumentation workflow and print or persist resulting report."""
-    args = parse_args()
+def run_pilot(args: argparse.Namespace) -> int:
+    """Run instrumentation workflow and print or persist resulting report. Returns exit code."""
     dataset = load_json(args.dataset)
 
     summary, raw_results = run_dataset(
@@ -232,6 +231,11 @@ def main() -> int:
         return 1
 
     return 0
+
+
+def main() -> int:
+    """Entry point when script is run directly."""
+    return run_pilot(parse_args())
 
 
 if __name__ == "__main__":
