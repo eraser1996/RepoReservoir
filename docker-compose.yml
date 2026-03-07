@@ -34,9 +34,10 @@ services:
         depends_on:
             db:
                 condition: service_healthy
-        # Mount host repo for path-based ingest (POST /ingest/repo-from-path with path /data/repos/budgetApp)
+        # Mount host repos for path-based ingest (POST /ingest/repo-from-path)
         volumes:
             - c:/Users/Gavin/budgetApp:/data/repos/budgetApp:ro
+            - c:/Users/Gavin/sampleApp:/data/repos/sampleApp:ro
 
     frontend:
         build:
