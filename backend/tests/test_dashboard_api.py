@@ -13,6 +13,8 @@ def test_org_overview_endpoint(monkeypatch):
             "repos_indexed": 3,
             "chunks_analyzed": 42,
             "duplication_percent": 7.5,
+            "files_analyzed": 100,
+            "functions_detected": 38,
         }
 
     monkeypatch.setattr("app.main.get_org_overview_metrics", fake_metrics)
@@ -25,6 +27,8 @@ def test_org_overview_endpoint(monkeypatch):
         "repos_indexed": 3,
         "chunks_analyzed": 42,
         "duplication_percent": 7.5,
+        "files_analyzed": 100,
+        "functions_detected": 38,
     }
 
 

@@ -21,13 +21,15 @@ def test_get_org_overview_metrics_computes_duplication(mock_get_connection):
     mock_connection_cm.__enter__.return_value = mock_connection
     mock_connection.cursor.return_value = mock_cursor_cm
     mock_cursor_cm.__enter__.return_value = mock_cursor
-    mock_cursor.fetchone.return_value = (3, 20, 8, 10)
+    mock_cursor.fetchone.return_value = (3, 20, 8, 10, 50, 15)
 
     result = get_org_overview_metrics()
 
     assert result["repos_indexed"] == 3
     assert result["chunks_analyzed"] == 20
     assert result["duplication_percent"] == 20.0
+    assert result["files_analyzed"] == 50
+    assert result["functions_detected"] == 15
 
 
 @patch("store.analytics.get_connection")

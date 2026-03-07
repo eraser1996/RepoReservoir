@@ -53,6 +53,24 @@ uvicorn app.main:app --reload
 - Store precomputed embedding: `POST http://localhost:8000/chunks/{chunk_id}/embedding` (provider-agnostic)
 - Store chunk embedding: `POST http://localhost:8000/chunks/{chunk_id}/embed` (requires `OPENAI_API_KEY`)
 - Ingest one file (no webhook): `POST http://localhost:8000/ingest/file` (body: `repo`, `path`, `content`, optional `commit_sha`) — for testing chunking and vectors without GitHub
+- Ingest full repo (no webhook): `POST http://localhost:8000/ingest/repo` (body: `repo`, `commit_sha`, `files`: list of `{path, content}`) — upload many files in one request; returns per-file results
+- Ingest full repo by path: `POST http://localhost:8000/ingest/repo-from-path` (body: `repo`, `path`, optional `commit_sha`) — API reads from server path; requires `INGEST_REPO_BASE_PATH` and path under that base; package/dependency dirs are excluded
+
+#### Ingest a local repo (e.g. budget app)
+
+From `backend/` (with the API running and `DATABASE_URL` set):
+
+```bash
+python scripts/ingest_repo.py --repo budgetApp --repo-dir "C:\Users\Gavin\budgetApp" --api-base http://localhost:8000
+```
+
+The script builds one payload and calls `POST /ingest/repo` (full repo in one request). Options: `--repo-dir` (required), `--repo` (default: `budgetApp`), `--api-base` (default: `http://localhost:8000`), `--dry-run` (list files only).
+
+Included: `.ts`, `.html`, `.scss`, `.css`, `.js`, `.json`. Skipped: `node_modules`, `.git`, `dist`, `.angular`, `android`, `ios`, etc.
+
+#### Ingest by path (API reads from disk)
+
+To use `POST /ingest/repo-from-path`, set `INGEST_REPO_BASE_PATH` to an allowed base directory on the server, mount your repo into the container under that base, then send the path in the request. Example with Docker Compose: set `INGEST_REPO_BASE_PATH=/data/repos`, uncomment and adjust the backend volume in `docker-compose.yml` (e.g. mount your repo to `/data/repos/budgetApp`), then `POST /ingest/repo-from-path` with body `{"repo": "budgetApp", "path": "/data/repos/budgetApp"}`. Package and dependency directories (e.g. `node_modules`, `vendor`, `venv`) are never ingested.
 
 Set `DATABASE_URL` (or PG env vars) in `.env` before running locally. Set `OPENAI_API_KEY` to use the chunk embedding endpoint.
 
@@ -113,6 +131,24 @@ python scripts/pilot_baseline_runner.py \
 ```
 
 See `../docs/pilot/README.md` for dataset structure and report fields.
+
+### Organization report (CLI)
+
+With the backend running, you can print an organization capability report from the command line.
+
+From repo root:
+
+```bash
+python -m backend scan --api-base http://localhost:8000
+```
+
+From `backend/`:
+
+```bash
+python cli.py scan --api-base http://localhost:8000
+```
+
+Optional: `--limit-clusters` (default 100) and `--limit-capabilities` (default 200) control how many duplicate clusters and capabilities are fetched. The report shows repositories analyzed, files and functions, top reused capabilities, duplicate clusters, AI generation signals (heuristic), and org duplication rate.
 
 ### Migrations (existing DBs)
 

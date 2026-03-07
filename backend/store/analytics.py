@@ -16,7 +16,9 @@ def get_org_overview_metrics() -> dict[str, float | int]:
              where content_hash is not null) as unique_hashes,
             (select count(*)
              from chunks
-             where content_hash is not null) as hashed_chunks
+             where content_hash is not null) as hashed_chunks,
+            (select count(*) from raw_files) as files_analyzed,
+            (select count(*) from chunks where chunk_type = 'function') as functions_detected
     """
 
     with get_connection() as conn:
@@ -28,6 +30,8 @@ def get_org_overview_metrics() -> dict[str, float | int]:
     chunks_analyzed = int(row[1] or 0)
     unique_hashes = int(row[2] or 0)
     hashed_chunks = int(row[3] or 0)
+    files_analyzed = int(row[4] or 0)
+    functions_detected = int(row[5] or 0)
 
     duplication_percent = 0.0
     if hashed_chunks > 0:
@@ -38,6 +42,8 @@ def get_org_overview_metrics() -> dict[str, float | int]:
         "repos_indexed": repos_indexed,
         "chunks_analyzed": chunks_analyzed,
         "duplication_percent": round(duplication_percent, 2),
+        "files_analyzed": files_analyzed,
+        "functions_detected": functions_detected,
     }
 
 

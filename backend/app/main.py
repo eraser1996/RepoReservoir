@@ -5,6 +5,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -20,6 +21,7 @@ from app.config import (
     EMBEDDING_SCOPE_ENFORCED,
     GITHUB_APP_ID,
     GITHUB_APP_PRIVATE_KEY,
+    INGEST_REPO_BASE_PATH,
     LOG_FORMAT,
     LOG_LEVEL,
     WEBHOOK_SECRET,
@@ -28,6 +30,7 @@ from app.config import (
     is_repo_in_pilot_scope,
     has_openai_config,
 )
+from app.ingest_collect import collect_files
 from app.logging_setup import configure_logging
 from embedding import embed_text
 from github.webhook import verify_signature, is_pr_merged_event, handle_pr_merged
@@ -176,6 +179,8 @@ class OrgOverviewResponse(BaseModel):
     repos_indexed: int = Field(..., json_schema_extra={"example": 8})
     chunks_analyzed: int = Field(..., json_schema_extra={"example": 1240})
     duplication_percent: float = Field(..., json_schema_extra={"example": 12.4})
+    files_analyzed: int = Field(0, json_schema_extra={"example": 4312})
+    functions_detected: int = Field(0, json_schema_extra={"example": 8904})
 
 
 class DuplicateLocation(BaseModel):
@@ -402,6 +407,47 @@ class IngestFileResponse(BaseModel):
     chunk_ids: list[str] = Field(..., description="IDs of created chunks (function/class or file).")
 
 
+class IngestRepoFileItem(BaseModel):
+    """One file in a full-repo ingest."""
+
+    path: str = Field(..., description="File path in repo, e.g. src/foo.py.")
+    content: str = Field(..., description="Raw file content.")
+
+
+class IngestRepoRequest(BaseModel):
+    """Ingest a full repo: same pipeline as /ingest/file for each file."""
+
+    repo: str = Field(..., description="Repo full name, e.g. org/repo.")
+    commit_sha: str = Field("ingest", description="Commit ref for this ingest (default: ingest).")
+    files: list[IngestRepoFileItem] = Field(..., description="List of path + content to ingest.")
+
+
+class IngestRepoFileResult(BaseModel):
+    """Result for one file in a full-repo ingest."""
+
+    path: str = Field(..., description="File path.")
+    ok: bool = Field(..., description="Whether ingest succeeded.")
+    raw_file_id: str | None = Field(None, description="ID of the raw_files row if ok.")
+    chunk_ids: list[str] = Field(default_factory=list, description="IDs of created chunks if ok.")
+    error: str | None = Field(None, description="Error message if not ok.")
+
+
+class IngestRepoResponse(BaseModel):
+    """Result of ingesting a full repo."""
+
+    ingested: int = Field(..., description="Number of files ingested successfully.")
+    failed: int = Field(..., description="Number of files that failed.")
+    results: list[IngestRepoFileResult] = Field(..., description="Per-file results.")
+
+
+class IngestRepoFromPathRequest(BaseModel):
+    """Ingest a full repo by server path: API reads from disk."""
+
+    repo: str = Field(..., description="Repo full name, e.g. org/repo.")
+    path: str = Field(..., description="Server filesystem path to repo root (must be under INGEST_REPO_BASE_PATH).")
+    commit_sha: str = Field("ingest", description="Commit ref for this ingest (default: ingest).")
+
+
 @app.post(
     "/ingest/file",
     response_model=IngestFileResponse,
@@ -425,6 +471,140 @@ def ingest_file(body: IngestFileRequest) -> dict:
     if not raw_id:
         raise HTTPException(status_code=500, detail="Failed to ingest file.")
     return {"raw_file_id": raw_id, "chunk_ids": chunk_ids}
+
+
+@app.post(
+    "/ingest/repo",
+    response_model=IngestRepoResponse,
+    tags=["Ingest"],
+    summary="Ingest full repo (no webhook)",
+    description=(
+        "Ingest multiple files in one request. Same pipeline as /ingest/file per file. "
+        "Returns per-file results; individual failures do not stop the rest."
+    ),
+)
+def ingest_repo(body: IngestRepoRequest) -> dict:
+    """Ingest all given files and return per-file results."""
+    ingested = 0
+    failed = 0
+    results: list[dict] = []
+    for item in body.files:
+        raw_id, chunk_ids = save_raw_file_with_chunks(
+            repo=body.repo,
+            path=item.path,
+            commit_sha=body.commit_sha,
+            pr_number=0,
+            content=item.content,
+        )
+        if raw_id is not None:
+            ingested += 1
+            results.append({
+                "path": item.path,
+                "ok": True,
+                "raw_file_id": raw_id,
+                "chunk_ids": chunk_ids,
+                "error": None,
+            })
+        else:
+            failed += 1
+            results.append({
+                "path": item.path,
+                "ok": False,
+                "raw_file_id": None,
+                "chunk_ids": [],
+                "error": "Failed to ingest file.",
+            })
+    return {"ingested": ingested, "failed": failed, "results": results}
+
+
+@app.post(
+    "/ingest/repo-from-path",
+    response_model=IngestRepoResponse,
+    tags=["Ingest"],
+    summary="Ingest full repo from server path (no webhook)",
+    description=(
+        "Ingest a repository by server filesystem path. The API reads the directory, "
+        "collects files (excluding package/dependency dirs), and runs the same pipeline as /ingest/file per file. "
+        "Requires INGEST_REPO_BASE_PATH to be set; the given path must resolve to a directory under that base. "
+        "Returns per-file results; individual failures do not stop the rest."
+    ),
+    responses={
+        400: {"description": "Path is not a directory or invalid."},
+        403: {"description": "Path is outside allowed base."},
+        404: {"description": "Path does not exist."},
+        503: {"description": "INGEST_REPO_BASE_PATH not configured."},
+    },
+)
+def ingest_repo_from_path(body: IngestRepoFromPathRequest) -> dict:
+    """Ingest all files under the given server path; return same shape as POST /ingest/repo."""
+    if not INGEST_REPO_BASE_PATH:
+        raise HTTPException(
+            status_code=503,
+            detail="Path-based ingest is not configured (set INGEST_REPO_BASE_PATH).",
+        )
+    base = Path(INGEST_REPO_BASE_PATH).resolve()
+    if not base.is_dir():
+        raise HTTPException(
+            status_code=503,
+            detail="INGEST_REPO_BASE_PATH is not a valid directory.",
+        )
+    repo_root = Path(body.path).resolve()
+    if not repo_root.exists():
+        raise HTTPException(status_code=404, detail="Path does not exist.")
+    if not repo_root.is_dir():
+        raise HTTPException(status_code=400, detail="Path is not a directory.")
+    try:
+        repo_root.relative_to(base)
+    except ValueError:
+        raise HTTPException(
+            status_code=403,
+            detail="Path is outside allowed base (INGEST_REPO_BASE_PATH).",
+        )
+    file_paths = collect_files(repo_root)
+    ingested = 0
+    failed = 0
+    results: list[dict] = []
+    for rel in file_paths:
+        path_str = str(rel).replace("\\", "/")
+        full = repo_root / rel
+        try:
+            content = full.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            failed += 1
+            results.append({
+                "path": path_str,
+                "ok": False,
+                "raw_file_id": None,
+                "chunk_ids": [],
+                "error": str(e),
+            })
+            continue
+        raw_id, chunk_ids = save_raw_file_with_chunks(
+            repo=body.repo,
+            path=path_str,
+            commit_sha=body.commit_sha,
+            pr_number=0,
+            content=content,
+        )
+        if raw_id is not None:
+            ingested += 1
+            results.append({
+                "path": path_str,
+                "ok": True,
+                "raw_file_id": raw_id,
+                "chunk_ids": chunk_ids,
+                "error": None,
+            })
+        else:
+            failed += 1
+            results.append({
+                "path": path_str,
+                "ok": False,
+                "raw_file_id": None,
+                "chunk_ids": [],
+                "error": "Failed to ingest file.",
+            })
+    return {"ingested": ingested, "failed": failed, "results": results}
 
 
 @app.post(

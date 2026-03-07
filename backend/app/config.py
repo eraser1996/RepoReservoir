@@ -75,6 +75,9 @@ GITHUB_APP_PRIVATE_KEY: str = _get_private_key()
 WEBHOOK_SECRET: str = os.getenv("WEBHOOK_SECRET", "")
 PILOT_SCOPE_CONFIG_PATH: str = os.getenv("PILOT_SCOPE_CONFIG_PATH", "").strip()
 
+# Path-based repo ingest: allowed base directory on the server (empty = feature disabled)
+INGEST_REPO_BASE_PATH: str = os.getenv("INGEST_REPO_BASE_PATH", "").strip()
+
 
 @lru_cache(maxsize=1)
 def get_pilot_scope_config() -> PilotScopeConfig | None:

@@ -28,11 +28,15 @@ services:
             WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
             PILOT_SCOPE_CONFIG_PATH: ${PILOT_SCOPE_CONFIG_PATH:-}
             OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+            INGEST_REPO_BASE_PATH: ${INGEST_REPO_BASE_PATH:-/data/repos}
         ports:
             - "8000:8000"
         depends_on:
             db:
                 condition: service_healthy
+        # Mount host repo for path-based ingest (POST /ingest/repo-from-path with path /data/repos/budgetApp)
+        volumes:
+            - c:/Users/Gavin/budgetApp:/data/repos/budgetApp:ro
 
     frontend:
         build:

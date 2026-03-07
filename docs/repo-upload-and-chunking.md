@@ -11,7 +11,7 @@ Current ingestion path is webhook-first:
 - changed files fetched at `merge_commit_sha`
 - each ingested file persisted as `raw_files` + `chunks` transactionally
 
-There is also `POST /ingest/file` for controlled test runs and baseline replay.
+There is also `POST /ingest/file` for controlled test runs and baseline replay, `POST /ingest/repo` for uploading an entire repository in one request (client sends all file contents), and `POST /ingest/repo-from-path` for ingesting by server path: the client sends only repo name and path; the API reads the directory and runs the same pipeline. Path-based ingest requires `INGEST_REPO_BASE_PATH` to be set; the given path must resolve to a directory under that base. Package and dependency locations (e.g. `node_modules`, `vendor`, `__pycache__`, `venv`) are never ingested. To use with Docker: set `INGEST_REPO_BASE_PATH` (e.g. `/data/repos`), mount the host repo into the container under that base, then call `POST /ingest/repo-from-path` with body `{"repo": "org/repo", "path": "/data/repos/my-repo"}`.
 
 ## Supported file scope
 
