@@ -16,6 +16,25 @@ docker compose up --build
 - API health: `GET http://localhost:8000/health`
 - PostgreSQL: `localhost:5432`
 
+#### Pilot scope freeze in Docker Compose
+
+To enforce pilot org/repo allowlists during webhook ingestion, set
+`PILOT_SCOPE_CONFIG_PATH` to a file path inside the backend container.
+
+This repository includes `backend/pilot-scope.sample.json`, which is copied to
+`/app/pilot-scope.sample.json` in the backend image.
+
+PowerShell example from repo root:
+
+```powershell
+$env:WEBHOOK_SECRET = "your-webhook-secret"
+$env:PILOT_SCOPE_CONFIG_PATH = "/app/pilot-scope.sample.json"
+docker compose up -d --build backend
+```
+
+If you provide your own scope file, place it under `backend/` (or mount it)
+and set `PILOT_SCOPE_CONFIG_PATH` to the corresponding in-container path.
+
 ### Option 2: Local Python process
 
 From this directory (`backend/`):
@@ -30,7 +49,149 @@ uvicorn app.main:app --reload
 - Dashboard overview: `GET http://localhost:8000/dashboard/org-overview`
 - Dashboard duplicates: `GET http://localhost:8000/dashboard/duplicate-clusters`
 - Dashboard capabilities: `GET http://localhost:8000/dashboard/capability-summary`
+- Similar chunks: `POST http://localhost:8000/chunks/similar` (body: `embedding` or `chunk_id`, plus `top_k`)
+- Store precomputed embedding: `POST http://localhost:8000/chunks/{chunk_id}/embedding` (provider-agnostic)
+- Store chunk embedding: `POST http://localhost:8000/chunks/{chunk_id}/embed` (requires `OPENAI_API_KEY`)
+- Ingest one file (no webhook): `POST http://localhost:8000/ingest/file` (body: `repo`, `path`, `content`, optional `commit_sha`) — for testing chunking and vectors without GitHub
+- Ingest full repo (no webhook): `POST http://localhost:8000/ingest/repo` (body: `repo`, `commit_sha`, `files`: list of `{path, content}`) — upload many files in one request; returns per-file results
+- Ingest full repo by path: `POST http://localhost:8000/ingest/repo-from-path` (body: `repo`, `path`, optional `commit_sha`) — API reads from server path; requires `INGEST_REPO_BASE_PATH` and path under that base; package/dependency dirs are excluded
 
-Set `DATABASE_URL` (or PG env vars) in `.env` before running locally.
+#### Ingest a local repo (e.g. budget app)
+
+From `backend/` (with the API running and `DATABASE_URL` set):
+
+```bash
+python scripts/ingest_repo.py --repo budgetApp --repo-dir "C:\Users\Gavin\budgetApp" --api-base http://localhost:8000
+```
+
+The script builds one payload and calls `POST /ingest/repo` (full repo in one request). Options: `--repo-dir` (required), `--repo` (default: `budgetApp`), `--api-base` (default: `http://localhost:8000`), `--dry-run` (list files only).
+
+Included: `.ts`, `.html`, `.scss`, `.css`, `.js`, `.json`. Skipped: `node_modules`, `.git`, `dist`, `.angular`, `android`, `ios`, etc.
+
+#### Ingest by path (API reads from disk)
+
+To use `POST /ingest/repo-from-path`, set `INGEST_REPO_BASE_PATH` to an allowed base directory on the server, mount your repo into the container under that base, then send the path in the request. Example with Docker Compose: set `INGEST_REPO_BASE_PATH=/data/repos`, uncomment and adjust the backend volume in `docker-compose.yml` (e.g. mount your repo to `/data/repos/budgetApp`), then `POST /ingest/repo-from-path` with body `{"repo": "budgetApp", "path": "/data/repos/budgetApp"}`. Package and dependency directories (e.g. `node_modules`, `vendor`, `venv`) are never ingested.
+
+Set `DATABASE_URL` (or PG env vars) in `.env` before running locally. Set `OPENAI_API_KEY` to use the chunk embedding endpoint.
+
+### Structured logging contract
+
+Backend logs support JSON output for pilot operations.
+
+- `LOG_FORMAT=json` emits one JSON object per line.
+- `LOG_LEVEL=INFO` (or `DEBUG`, `WARNING`, etc.) controls verbosity.
+
+JSON log fields include `timestamp`, `level`, `logger`, `message`, plus
+context keys from `extra={...}` (for example: `repo`, `pr_number`,
+`skip_reasons`, `chunk_id`).
+
+### Embedding guardrails (pilot)
+
+`POST /chunks/{chunk_id}/embed` enforces runtime controls:
+
+- pilot scope checks (repo allowlist and path exclusions)
+- max text length guardrail
+- request rate interval guardrail
+- max concurrent embedding requests
+- daily embedding request budget
+
+Environment variables:
+
+- `EMBEDDING_SCOPE_ENFORCED` (default: `true`)
+- `EMBEDDING_MAX_TEXT_CHARS` (default: `8191`)
+- `EMBEDDING_MIN_INTERVAL_MS` (default: `0`)
+- `EMBEDDING_MAX_CONCURRENT` (default: `2`)
+- `EMBEDDING_MAX_REQUESTS_PER_DAY` (default: `500`)
+
+### Baseline and golden dataset instrumentation
+
+From `backend/` you can generate repeatable pilot-readiness metrics:
+
+```bash
+python scripts/pilot_baseline_runner.py \
+	--dataset ../docs/pilot/baseline-dataset.sample.json \
+	--api-base http://localhost:8000 \
+	--webhook-secret "$WEBHOOK_SECRET" \
+	--label baseline \
+	--output ../docs/pilot/baseline-report.sample.json
+```
+
+Then compare a golden run against baseline:
+
+```bash
+python scripts/pilot_baseline_runner.py \
+	--dataset ../docs/pilot/golden-dataset.sample.json \
+	--api-base http://localhost:8000 \
+	--webhook-secret "$WEBHOOK_SECRET" \
+	--baseline-report ../docs/pilot/baseline-report.sample.json \
+	--gate-config ../docs/pilot/golden-gate.sample.json \
+	--fail-on-gate \
+	--label golden \
+	--output ../docs/pilot/golden-report.sample.json
+```
+
+See `../docs/pilot/README.md` for dataset structure and report fields.
+
+### Organization report (CLI)
+
+With the backend running, you can print an organization capability report from the command line.
+
+From repo root:
+
+```bash
+python -m backend scan --api-base http://localhost:8000
+```
+
+From `backend/`:
+
+```bash
+python cli.py scan --api-base http://localhost:8000
+```
+
+Optional: `--limit-clusters` (default 100) and `--limit-capabilities` (default 200) control how many duplicate clusters and capabilities are fetched. The report shows repositories analyzed, files and functions, top reused capabilities, duplicate clusters, AI generation signals (heuristic), and org duplication rate.
+
+### Pilot baseline/golden (CLI)
+
+The same baseline and golden dataset instrumentation can be run via the CLI.
+
+From repo root:
+
+```bash
+python -m backend pilot --dataset docs/pilot/baseline-dataset.sample.json --api-base http://localhost:8000 --label baseline --output docs/pilot/baseline-report.local.json
+```
+
+Golden run with gate (from repo root):
+
+```bash
+python -m backend pilot --dataset docs/pilot/golden-dataset.sample.json --api-base http://localhost:8000 --baseline-report docs/pilot/baseline-report.local.json --gate-config docs/pilot/golden-gate.sample.json --fail-on-gate --label golden --output docs/pilot/golden-report.local.json
+```
+
+From `backend/`: use `python cli.py pilot ...` with the same options. Optional: `--webhook-secret` when the dataset includes webhook payloads.
+
+### Insight report (CLI)
+
+Generate the pilot insight report markdown from baseline and/or golden report JSON.
+
+From repo root:
+
+```bash
+python -m backend report --baseline-report docs/pilot/baseline-report.local.json --golden-report docs/pilot/golden-report.local.json --output docs/pilot/insight-report.md
+```
+
+Provide at least one of `--baseline-report` or `--golden-report`. Use `--template` to override the default template path; omit `--output` to print to stdout.
+
+### Migrations (existing DBs)
+
+On backend startup, the service now runs idempotent schema convergence for vector support:
+
+- `create extension if not exists vector`
+- `alter table chunks add column if not exists embedding vector(1536)`
+- `create index if not exists chunks_embedding_hnsw ...`
+
+Manual migration is still available if needed:
+
+```bash
+docker exec -i reservoir-db psql -U reservoir -d reservoirai < backend/migrations/001_add_chunks_embedding.sql
+```
 
 See [../docs/setup.md](../docs/setup.md) for full setup.

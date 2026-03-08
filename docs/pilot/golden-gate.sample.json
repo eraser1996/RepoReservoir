@@ -1,0 +1,8 @@
+{
+    "max_failure_rate_delta": 1.0,
+    "max_avg_latency_ms_delta": 50.0,
+    "min_avg_chunk_count_delta": -1.0,
+    "min_duplicate_cluster_count_delta": 0.0,
+    "min_duplicate_cross_repo_percent_delta": -2.0,
+    "min_top_duplicate_occurrences_delta": 0.0
+}

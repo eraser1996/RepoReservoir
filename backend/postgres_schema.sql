@@ -29,9 +29,12 @@ create table if not exists chunks (
   end_line int,
   content text,
   content_hash text,
+  embedding vector(1536),
   created_at timestamptz not null default now()
 );
 
 create index if not exists chunks_raw_file_id on chunks (raw_file_id);
 create index if not exists chunks_repo on chunks (repo);
 create index if not exists chunks_content_hash on chunks (content_hash);
+-- HNSW index for cosine similarity search (created only when column exists)
+create index if not exists chunks_embedding_hnsw on chunks using hnsw (embedding vector_cosine_ops) where embedding is not null;

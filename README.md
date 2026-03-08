@@ -14,12 +14,18 @@ Engineering orgs repeatedly re-implement the same logic across repositories, esp
 - Which capabilities are implemented in multiple places?
 - How much duplication exists at the chunk level?
 
-Current MVP wedge:
+Current pilot wedge:
 
 - GitHub App webhook ingestion for merged PRs
 - File/chunk persistence in PostgreSQL
 - Hash-based duplicate clustering
 - Dashboard views for org metrics, duplicate explorer, and capability summary
+
+Current execution mode (Week 1-3 follow-up sprint):
+
+- Reliability over new feature surface area
+- Deterministic ingestion scope (code-only files)
+- Actionable duplicate insights for one pilot GitHub org
 
 ---
 
@@ -176,7 +182,12 @@ py -m uvicorn app.main:app --reload
 
 Health check:
 
-- `GET http://localhost:8000/health` → `{ "status": "ok" }`
+- `GET http://localhost:8000/health` returns:
+    - `status` (`ok` or `degraded`)
+    - `database_configured`
+    - `database_reachable`
+    - `webhook_secret_configured`
+    - `github_app_configured`
 
 ### 2) Run frontend
 
@@ -201,7 +212,7 @@ Set backend URL in sidebar if you are not using `http://localhost:8000`.
 ### Health
 
 - `GET /health`
-    - Returns service status.
+    - Returns DB + critical config health contract.
 
 ### Dashboard endpoints
 
@@ -226,6 +237,24 @@ Set backend URL in sidebar if you are not using `http://localhost:8000`.
     - Processes only merged pull request events (`action=closed` and `pull_request.merged=true`).
     - Non-PR events and unmerged PR events are ignored with `200`.
     - Invalid signature returns `401`.
+        - Uses deterministic file filtering:
+            - include supported code extensions only
+            - exclude docs/vendor paths and binary content
+            - emits structured skip reasons per PR run
+        - Persists each file transactionally (`raw_files` + `chunks` all-or-nothing).
+
+### Vector endpoints (Week 3)
+
+- `POST /chunks/similar`
+    - Similarity search by input `embedding` or existing `chunk_id`.
+    - Pilot guardrails:
+        - `top_k` defaults to `20`, bounded to `1..50`
+        - optional `repo` exact-match filter
+        - optional `path_prefix` filter
+- `POST /chunks/{chunk_id}/embedding`
+    - Stores a precomputed embedding vector (provider-agnostic).
+- `POST /chunks/{chunk_id}/embed`
+    - Generates embedding from OpenAI and stores it (requires `OPENAI_API_KEY`).
 
 Use interactive API docs:
 
@@ -311,15 +340,19 @@ docker compose up -d --build frontend
 
 ## Current scope and limitations
 
-This repository currently provides hash-based duplicate detection and capability aggregation over ingested chunk metadata.
+This repository currently provides hash-based duplicate detection, vector similarity retrieval, and capability aggregation over ingested chunk metadata.
 
 Not yet implemented in MVP code path:
 
-- Embedding generation and vector similarity retrieval
 - LLM summarization/capability labeling agent
 - PR comment automation
 
-These are part of the roadmap described in `PROJECT_GOAL.md`.
+Week 3 completion checks:
+
+- Manual flow: `POST /ingest/file` → store/generate chunk embedding → `POST /chunks/similar`
+- Automated flow: vector API/store tests plus pgvector integration test in `backend/tests/test_vector_integration.py`
+
+Roadmap details remain in `PROJECT_GOAL.md`.
 
 ---
 

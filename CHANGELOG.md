@@ -8,9 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Planned
 
-- Add embedding generation and vector similarity retrieval.
 - Add capability labeling/summarization pipeline.
 - Add PR comment automation for duplicate detection hints.
+
+### Added (Week 3 — Vector setup)
+
+- Embedding column `vector(1536)` and HNSW index on `chunks`; migration for existing DBs.
+- Vector store: `update_chunk_embedding`, `find_similar_chunks`, `get_chunk_embedding` in `store.vectors`.
+- API: `POST /chunks/similar` (by embedding or chunk_id), `POST /chunks/{chunk_id}/embed` (OpenAI).
+- Config: `OPENAI_API_KEY`; optional for embedding generation.
+- Tests for vector store and vector API endpoints.
+- Provider-agnostic endpoint `POST /chunks/{chunk_id}/embedding` for storing precomputed vectors.
+- Integration test `backend/tests/test_vector_integration.py` to verify pgvector-backed similarity end-to-end.
+
+### Changed
+
+- Backend startup now auto-runs idempotent vector schema convergence for existing DB volumes.
 
 ## [0.2.0] - 2026-03-02
 
