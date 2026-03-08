@@ -19,8 +19,8 @@ export function StatePanel({
 }: StatePanelProps): React.JSX.Element {
     const isError = tone === "error";
     const toneClass = isError
-        ? "border-[var(--color-state-error-border)] bg-[var(--color-state-error-bg)] text-[var(--color-state-error-ink)]"
-        : "border-[var(--color-state-info-border)] bg-[var(--color-state-info-bg)] text-[var(--color-state-info-ink)]";
+        ? "border-[var(--color-state-error-border)] bg-[var(--color-state-error-bg)] text-[var(--color-state-error-ink)] backdrop-blur-[var(--glass-blur)]"
+        : "border-[var(--color-state-info-border)] bg-[var(--color-state-info-bg)] text-[var(--color-state-info-ink)] backdrop-blur-[var(--glass-blur)]";
 
     return (
         <section
@@ -28,7 +28,11 @@ export function StatePanel({
             role={isError ? "alert" : "status"}>
             <div className="flex items-start gap-3">
                 <div className="mt-0.5 shrink-0 opacity-80">
-                    {isError ? <IconAlertTriangle size={15} /> : <IconInfo size={15} />}
+                    {isError ? (
+                        <IconAlertTriangle size={15} />
+                    ) : (
+                        <IconInfo size={15} />
+                    )}
                 </div>
                 <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold">{title}</h3>
@@ -46,7 +50,7 @@ export function StatePanel({
                         <button
                             type="button"
                             onClick={onAction}
-                            className="mt-3 rounded-md border border-current/40 bg-current/[0.06] px-3 py-1.5 text-xs font-semibold transition-all duration-[var(--motion-fast)] hover:bg-current/[0.12]">
+                            className="mt-3 rounded-xl border border-current/30 bg-current/[0.08] px-3 py-1.5 text-xs font-semibold backdrop-blur-sm transition-all duration-[var(--motion-fast)] hover:bg-current/[0.15] active:scale-[0.97]">
                             {actionLabel}
                         </button>
                     ) : null}

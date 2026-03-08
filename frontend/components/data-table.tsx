@@ -149,7 +149,7 @@ export function DataTable<T extends object>({
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] outline-none ring-offset-2 transition-all duration-[var(--motion-fast)] focus:border-[var(--color-accent)] focus:bg-[var(--color-panel)] focus:ring-2 focus:ring-[var(--color-accent)]/30"
+                className="w-full rounded-xl glass border-[var(--glass-border)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] outline-none ring-offset-2 transition-all duration-[var(--motion-fast)] focus:ring-2 focus:ring-[var(--color-accent)]/30 focus:shadow-[0_0_0_1px_var(--color-accent)]"
             />
             <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm">
                 <thead>
@@ -161,8 +161,10 @@ export function DataTable<T extends object>({
                                     <th
                                         key={header.id}
                                         onClick={header.column.getToggleSortingHandler()}
-                                        className={`cursor-pointer select-none border-b border-[var(--color-line)] bg-[var(--color-panel-soft)] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors duration-[var(--motion-fast)] first:rounded-tl-md last:rounded-tr-md hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,var(--color-panel-soft))] ${
-                                            sorted ? "text-[var(--color-ink)]" : "text-[var(--color-ink-muted)]"
+                                        className={`cursor-pointer select-none border-b border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors duration-[var(--motion-fast)] first:rounded-tl-md last:rounded-tr-md hover:bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--glass-bg))] ${
+                                            sorted
+                                                ? "text-[var(--color-ink)]"
+                                                : "text-[var(--color-ink-muted)]"
                                         }`}>
                                         <span className="inline-flex items-center gap-1.5">
                                             {flexRender(
@@ -170,11 +172,20 @@ export function DataTable<T extends object>({
                                                 header.getContext(),
                                             )}
                                             {sorted === "asc" ? (
-                                                <IconSortAsc size={11} className="shrink-0 text-[var(--color-accent)]" />
+                                                <IconSortAsc
+                                                    size={11}
+                                                    className="shrink-0 text-[var(--color-accent)]"
+                                                />
                                             ) : sorted === "desc" ? (
-                                                <IconSortDesc size={11} className="shrink-0 text-[var(--color-accent)]" />
+                                                <IconSortDesc
+                                                    size={11}
+                                                    className="shrink-0 text-[var(--color-accent)]"
+                                                />
                                             ) : (
-                                                <IconSort size={11} className="shrink-0 opacity-30" />
+                                                <IconSort
+                                                    size={11}
+                                                    className="shrink-0 opacity-30"
+                                                />
                                             )}
                                         </span>
                                     </th>
@@ -187,8 +198,10 @@ export function DataTable<T extends object>({
                     {table.getRowModel().rows.map((row, idx) => (
                         <tr
                             key={row.id}
-                            className={`transition-colors duration-[var(--motion-fast)] hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,var(--color-panel-soft))] ${
-                                idx % 2 === 0 ? "bg-[var(--color-panel)]" : "bg-[var(--color-panel-soft)]/60"
+                            className={`transition-colors duration-[var(--motion-fast)] hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,var(--glass-bg))] ${
+                                idx % 2 === 0
+                                    ? "bg-[var(--glass-bg)]"
+                                    : "bg-[var(--glass-bg)]/60"
                             }`}>
                             {row.getVisibleCells().map((cell) => (
                                 <td

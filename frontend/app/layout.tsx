@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
-const displayFont = Space_Grotesk({
+const displayFont = Inter({
     subsets: ["latin"],
     variable: "--font-display",
+    weight: ["400", "500", "600", "700"],
 });
 
 const bodyFont = IBM_Plex_Mono({

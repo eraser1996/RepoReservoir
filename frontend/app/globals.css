@@ -2,42 +2,64 @@
 
 :root {
     color-scheme: light;
-    --color-canvas: #eef0ec;
-    --color-panel: #f5f7f4;
-    --color-panel-soft: #d7d9ce;
+
+    /* ── Base palette ── */
+    --color-canvas: #d8e8f2;
+    --color-panel: rgba(255, 255, 255, 0.55);
+    --color-panel-soft: rgba(255, 255, 255, 0.32);
     --color-panel-strong: #13505b;
-    --color-ink: #040404;
+    --color-panel-solid: #eef4f8;
+    --color-ink: #0a1520;
     --color-ink-muted: #4a7a83;
-    --color-ink-inverse: #f0f2ef;
-    --color-line: #c4c8be;
+    --color-ink-inverse: #f8fafc;
+    --color-line: rgba(255, 255, 255, 0.55);
+    --color-line-subtle: rgba(120, 160, 175, 0.2);
     --color-accent: #119da4;
+    --color-accent-glow: rgba(17, 157, 164, 0.38);
     --color-accent-ink: #0c7489;
     --color-focus: #119da4;
 
-    --color-status-success-bg: #d5ede6;
+    /* ── Liquid glass material ── */
+    --glass-bg: rgba(255, 255, 255, 0.52);
+    --glass-bg-strong: rgba(255, 255, 255, 0.74);
+    --glass-border: rgba(255, 255, 255, 0.68);
+    --glass-blur: blur(20px) saturate(180%);
+    --glass-blur-strong: blur(32px) saturate(200%);
+    --glass-shadow:
+        0 4px 24px rgba(10, 21, 32, 0.1), 0 1px 4px rgba(10, 21, 32, 0.06);
+    --glass-shadow-hover:
+        0 12px 42px rgba(10, 21, 32, 0.17), 0 4px 14px rgba(10, 21, 32, 0.09);
+    --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    --glass-accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
+    /* ── Status ── */
+    --color-status-success-bg: rgba(42, 132, 96, 0.12);
     --color-status-success-ink: #1b5941;
     --color-status-success-dot: #2a8460;
-    --color-status-danger-bg: #f5dcdd;
+    --color-status-danger-bg: rgba(168, 48, 64, 0.12);
     --color-status-danger-ink: #6e1f2a;
     --color-status-danger-dot: #a83040;
 
-    --color-state-info-bg: #c8eaed;
+    --color-state-info-bg: rgba(17, 157, 164, 0.08);
     --color-state-info-ink: #0d3d47;
-    --color-state-info-border: #8acdd2;
-    --color-state-error-bg: #f6e0df;
+    --color-state-info-border: rgba(138, 205, 210, 0.45);
+    --color-state-error-bg: rgba(230, 72, 80, 0.08);
     --color-state-error-ink: #782b2f;
-    --color-state-error-border: #e8b8b5;
+    --color-state-error-border: rgba(232, 184, 181, 0.45);
 
-    --radius-panel: 18px;
-    --radius-card: 14px;
-    --shadow-card: 0 10px 24px -18px rgba(32, 33, 36, 0.65);
-    --shadow-panel: 0 24px 42px -30px rgba(32, 33, 36, 0.7);
+    /* ── Shape & space ── */
+    --radius-panel: 20px;
+    --radius-card: 16px;
+    --shadow-card: var(--glass-shadow);
+    --shadow-panel: var(--glass-shadow-hover);
 
+    /* ── Layout ── */
     --shell-sidebar-expanded: 286px;
     --shell-sidebar-collapsed: 84px;
     --shell-content-max: 1660px;
     --shell-content-gutter: clamp(0.9rem, 1.2vw, 1.3rem);
 
+    /* ── Motion ── */
     --motion-fast: 140ms;
     --motion-base: 220ms;
     --motion-slow: 320ms;
@@ -47,34 +69,50 @@
 
 html[data-theme="dark"] {
     color-scheme: dark;
-    --color-canvas: #020c0d;
-    --color-panel: #0b1e22;
-    --color-panel-soft: #122b31;
+
+    --color-canvas: #040c14;
+    --color-panel: rgba(8, 24, 40, 0.65);
+    --color-panel-soft: rgba(255, 255, 255, 0.05);
     --color-panel-strong: #d7d9ce;
-    --color-ink: #d7d9ce;
+    --color-panel-solid: #091828;
+    --color-ink: #e2eef4;
     --color-ink-muted: #7ab0b6;
-    --color-ink-inverse: #040404;
-    --color-line: #1b3e46;
+    --color-ink-inverse: #040c14;
+    --color-line: rgba(255, 255, 255, 0.1);
+    --color-line-subtle: rgba(255, 255, 255, 0.06);
     --color-accent: #119da4;
+    --color-accent-glow: rgba(17, 157, 164, 0.3);
     --color-accent-ink: #46bfc6;
     --color-focus: #119da4;
 
-    --color-status-success-bg: #12362b;
+    --glass-bg: rgba(8, 24, 40, 0.62);
+    --glass-bg-strong: rgba(10, 30, 52, 0.82);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-blur: blur(24px) saturate(160%);
+    --glass-blur-strong: blur(36px) saturate(180%);
+    --glass-shadow:
+        0 4px 24px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
+    --glass-shadow-hover:
+        0 12px 42px rgba(0, 0, 0, 0.58), 0 4px 14px rgba(0, 0, 0, 0.36);
+    --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --glass-accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+    --color-status-success-bg: rgba(90, 191, 146, 0.1);
     --color-status-success-ink: #8adcba;
     --color-status-success-dot: #5dbf92;
-    --color-status-danger-bg: #38202a;
+    --color-status-danger-bg: rgba(232, 125, 144, 0.1);
     --color-status-danger-ink: #ffb5c2;
     --color-status-danger-dot: #e87d90;
 
-    --color-state-info-bg: #0e2e36;
+    --color-state-info-bg: rgba(17, 157, 164, 0.1);
     --color-state-info-ink: #99d9e0;
-    --color-state-info-border: #1f5464;
-    --color-state-error-bg: #3a2024;
+    --color-state-info-border: rgba(31, 84, 100, 0.55);
+    --color-state-error-bg: rgba(255, 100, 110, 0.08);
     --color-state-error-ink: #ffc5ca;
-    --color-state-error-border: #6e3f45;
+    --color-state-error-border: rgba(110, 63, 69, 0.55);
 
-    --shadow-card: 0 16px 34px -26px rgba(0, 0, 0, 0.8);
-    --shadow-panel: 0 24px 46px -30px rgba(0, 0, 0, 0.75);
+    --shadow-card: var(--glass-shadow);
+    --shadow-panel: var(--glass-shadow-hover);
 }
 
 * {
@@ -90,28 +128,52 @@ body {
     margin: 0;
     min-height: 100vh;
     color: var(--color-ink);
+    /* Aurora gradient background — glass panels float above this */
     background:
         radial-gradient(
-            ellipse 60% 40% at 5% 0%,
-            rgba(17, 157, 164, 0.09),
+            ellipse 100% 65% at 10% -5%,
+            rgba(17, 157, 164, 0.32),
             transparent 55%
         ),
         radial-gradient(
-            ellipse 50% 35% at 95% 5%,
-            rgba(12, 116, 137, 0.13),
-            transparent 50%
+            ellipse 75% 55% at 88% 2%,
+            rgba(90, 150, 245, 0.22),
+            transparent 52%
         ),
         radial-gradient(
-            ellipse 40% 30% at 50% 100%,
-            rgba(19, 80, 91, 0.06),
-            transparent 50%
+            ellipse 65% 55% at 0% 62%,
+            rgba(130, 60, 240, 0.1),
+            transparent 55%
+        ),
+        radial-gradient(
+            ellipse 55% 45% at 70% 98%,
+            rgba(17, 220, 190, 0.15),
+            transparent 52%
         ),
         var(--color-canvas);
+    background-attachment: fixed;
     transition:
         background-color var(--motion-slow) var(--motion-standard),
         color var(--motion-base) var(--motion-standard);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Liquid glass utilities ── */
+.glass {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-inset);
+}
+
+.glass-strong {
+    background: var(--glass-bg-strong);
+    backdrop-filter: var(--glass-blur-strong);
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow-hover), var(--glass-inset);
 }
 
 button {

@@ -35,7 +35,7 @@ export default function CapabilityViewPage(): React.JSX.Element {
                 action={
                     <button
                         onClick={() => void capabilities.refresh()}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-ink-inverse)] transition-all duration-[var(--motion-fast)] hover:opacity-90 active:scale-[0.98]">
+                        className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-white shadow-[0_0_16px_var(--color-accent-glow)] backdrop-blur-sm transition-all duration-[var(--motion-fast)] hover:brightness-110 hover:shadow-[0_0_24px_var(--color-accent-glow)] active:scale-[0.97]">
                         <IconRefresh size={14} />
                         Refresh
                     </button>
@@ -79,20 +79,26 @@ export default function CapabilityViewPage(): React.JSX.Element {
                             Drill Context
                         </h3>
                         <p className="mt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                            Capability filters are URL-synced to support shareable deep links during
-                            architecture and ownership reviews.
+                            Capability filters are URL-synced to support
+                            shareable deep links during architecture and
+                            ownership reviews.
                         </p>
                         <dl className="mt-5 space-y-0 divide-y divide-[var(--color-line)] text-sm">
                             <div className="flex items-center justify-between py-2.5">
-                                <dt className="text-[var(--color-ink-muted)]">Rows</dt>
+                                <dt className="text-[var(--color-ink-muted)]">
+                                    Rows
+                                </dt>
                                 <dd className="font-semibold tabular-nums">
                                     {capabilities.data.capabilities.length}
                                 </dd>
                             </div>
                             <div className="flex items-center justify-between py-2.5">
-                                <dt className="text-[var(--color-ink-muted)]">Top source</dt>
+                                <dt className="text-[var(--color-ink-muted)]">
+                                    Top source
+                                </dt>
                                 <dd className="max-w-[140px] truncate text-right font-semibold">
-                                    {capabilities.data.capabilities[0]?.repos[0] ?? "n/a"}
+                                    {capabilities.data.capabilities[0]
+                                        ?.repos[0] ?? "n/a"}
                                 </dd>
                             </div>
                         </dl>

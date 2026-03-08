@@ -102,14 +102,14 @@ export function DashboardShell({
                             title={
                                 collapsed && !mobile ? item.label : undefined
                             }
-                            className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-[var(--motion-fast)] ${
+                            className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-[var(--motion-fast)] ${
                                 collapsed && !mobile
                                     ? "w-10 justify-center px-0"
                                     : ""
                             } ${
                                 active
-                                    ? "bg-[var(--color-accent)] text-[var(--color-ink-inverse)] shadow-sm"
-                                    : "text-[var(--color-ink-muted)] hover:bg-[var(--color-panel-soft)] hover:text-[var(--color-ink)]"
+                                    ? "glass border-[var(--color-accent)]/40 bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--glass-bg))] text-[var(--color-accent-ink)] shadow-[0_0_12px_var(--color-accent-glow)]"
+                                    : "text-[var(--color-ink-muted)] hover:glass hover:text-[var(--color-ink)]"
                             }`}>
                             <item.Icon
                                 size={16}
@@ -127,7 +127,7 @@ export function DashboardShell({
 
             <div className="mt-auto pt-4">
                 <div
-                    className={`rounded-lg border border-[var(--color-line)] p-3 text-xs text-[var(--color-ink-muted)] transition-all duration-[var(--motion-base)] ${
+                    className={`glass rounded-xl p-3 text-xs text-[var(--color-ink-muted)] transition-all duration-[var(--motion-base)] ${
                         collapsed && !mobile ? "flex justify-center" : ""
                     }`}>
                     {collapsed && !mobile ? (
@@ -174,7 +174,7 @@ export function DashboardShell({
                     href={`${getBackendDocsUrl()}/docs`}
                     target="_blank"
                     rel="noreferrer"
-                    className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-ink-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--color-panel-soft)] hover:text-[var(--color-ink)] ${
+                    className={`mt-2 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[var(--color-ink-muted)] transition-all duration-[var(--motion-fast)] hover:glass hover:text-[var(--color-ink)] ${
                         collapsed && !mobile ? "w-10 justify-center px-0" : ""
                     }`}>
                     <IconExternal size={13} className="shrink-0" />
@@ -189,16 +189,16 @@ export function DashboardShell({
     );
 
     return (
-        <div className="min-h-screen bg-[var(--color-canvas)]">
+        <div className="min-h-screen bg-transparent">
             {/* ── Mobile top bar ── */}
-            <header className="sticky top-0 z-30 border-b border-[var(--color-line)] bg-[var(--color-panel)]/90 px-4 py-3 backdrop-blur-md md:hidden">
+            <header className="sticky top-0 z-30 glass border-b border-[var(--glass-border)] px-4 py-3 md:hidden">
                 <div className="mx-auto flex w-full max-w-[var(--shell-content-max)] items-center justify-between gap-3">
                     <button
                         data-testid="mobile-menu-open"
                         type="button"
                         aria-label="Open navigation menu"
                         onClick={() => setMobileNavOpen(true)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-line)] text-[var(--color-ink)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--color-panel-soft)]">
+                        className="flex h-8 w-8 items-center justify-center rounded-xl glass text-[var(--color-ink)] transition-all duration-[var(--motion-fast)] hover:glass-strong">
                         <IconMenu size={16} />
                     </button>
                     <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-ink-muted)]">
@@ -221,7 +221,7 @@ export function DashboardShell({
             <aside
                 data-testid="mobile-nav-drawer"
                 aria-label="Mobile navigation drawer"
-                className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,320px)] flex-col border-r border-[var(--color-line)] bg-[var(--color-panel)] p-5 shadow-[var(--shadow-panel)] transition-transform duration-[var(--motion-base)] ease-[var(--motion-emphasized)] md:hidden ${
+                className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,320px)] flex-col glass-strong border-r border-[var(--glass-border)] p-5 shadow-[var(--glass-shadow-hover)] transition-transform duration-[var(--motion-base)] ease-[var(--motion-emphasized)] md:hidden ${
                     mobileNavOpen ? "translate-x-0" : "-translate-x-full"
                 }`}>
                 <div className="flex items-start justify-between gap-3">
@@ -238,7 +238,7 @@ export function DashboardShell({
                         type="button"
                         onClick={() => setMobileNavOpen(false)}
                         aria-label="Close navigation menu"
-                        className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-line)] text-[var(--color-ink-muted)] transition-colors hover:text-[var(--color-ink)]">
+                        className="flex h-7 w-7 items-center justify-center rounded-xl glass text-[var(--color-ink-muted)] transition-all hover:glass-strong hover:text-[var(--color-ink)]">
                         <IconX size={13} />
                     </button>
                 </div>
@@ -259,7 +259,7 @@ export function DashboardShell({
                 <aside
                     data-testid="desktop-sidebar"
                     style={{ width: sidebarWidth }}
-                    className="sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-[var(--color-line)] bg-[var(--color-panel)] p-4 shadow-[var(--shadow-panel)] transition-[width] duration-[var(--motion-base)] ease-[var(--motion-standard)] md:flex">
+                    className="sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden glass-strong border-r border-[var(--glass-border)] p-4 shadow-[var(--glass-shadow-hover)] transition-[width] duration-[var(--motion-base)] ease-[var(--motion-standard)] md:flex">
                     {/* Brand header */}
                     <div
                         className={`flex items-center gap-3 ${desktopCollapsed ? "justify-center" : "justify-between"}`}>
@@ -284,7 +284,7 @@ export function DashboardShell({
                             onClick={() =>
                                 setDesktopCollapsed((current) => !current)
                             }
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--color-line)] text-[var(--color-ink-muted)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--color-accent)] hover:text-[var(--color-ink)]">
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl glass text-[var(--color-ink-muted)] transition-all duration-[var(--motion-fast)] hover:glass-strong hover:text-[var(--color-accent)]">
                             {desktopCollapsed ? (
                                 <IconChevronRight size={13} />
                             ) : (
@@ -313,7 +313,7 @@ export function DashboardShell({
                 </aside>
 
                 {/* ── Page content ── */}
-                <main className="app-shell-fade min-w-0 flex-1 space-y-4 p-[var(--shell-content-gutter)]">
+                <main className="app-shell-fade min-w-0 flex-1 space-y-5 p-[var(--shell-content-gutter)]">
                     {children}
                 </main>
             </div>

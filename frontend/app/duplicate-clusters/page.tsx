@@ -85,7 +85,7 @@ export default function DuplicateClustersPage(): React.JSX.Element {
                 action={
                     <button
                         onClick={() => void clusters.refresh()}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-ink-inverse)] transition-all duration-[var(--motion-fast)] hover:opacity-90 active:scale-[0.98]">
+                        className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-white shadow-[0_0_16px_var(--color-accent-glow)] backdrop-blur-sm transition-all duration-[var(--motion-fast)] hover:brightness-110 hover:shadow-[0_0_24px_var(--color-accent-glow)] active:scale-[0.97]">
                         <IconRefresh size={14} />
                         Refresh
                     </button>
@@ -128,8 +128,9 @@ export default function DuplicateClustersPage(): React.JSX.Element {
                         <TableShell title="Locations">
                             {locationRowsTruncated ? (
                                 <p className="mb-3 rounded-md border border-[var(--color-line)] bg-[var(--color-state-info-bg)] px-3 py-2 text-xs text-[var(--color-state-info-ink)]">
-                                    Showing the first {MAX_LOCATION_ROWS} location rows to keep the
-                                    browser responsive.
+                                    Showing the first {MAX_LOCATION_ROWS}{" "}
+                                    location rows to keep the browser
+                                    responsive.
                                 </p>
                             ) : null}
                             <DataTable
@@ -146,22 +147,34 @@ export default function DuplicateClustersPage(): React.JSX.Element {
                             Drill Context
                         </h3>
                         <p className="mt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                            Use URL-synced search and sorting to share cluster investigations with
-                            operators. Filter by hash in the top table, then narrow paths
-                            in the location table below.
+                            Use URL-synced search and sorting to share cluster
+                            investigations with operators. Filter by hash in the
+                            top table, then narrow paths in the location table
+                            below.
                         </p>
                         <dl className="mt-5 space-y-0 divide-y divide-[var(--color-line)] text-sm">
                             <div className="flex items-center justify-between py-2.5">
-                                <dt className="text-[var(--color-ink-muted)]">Total clusters</dt>
-                                <dd className="font-semibold tabular-nums">{clusters.data.clusters.length}</dd>
+                                <dt className="text-[var(--color-ink-muted)]">
+                                    Total clusters
+                                </dt>
+                                <dd className="font-semibold tabular-nums">
+                                    {clusters.data.clusters.length}
+                                </dd>
                             </div>
                             <div className="flex items-center justify-between py-2.5">
-                                <dt className="text-[var(--color-ink-muted)]">Visible locations</dt>
-                                <dd className="font-semibold tabular-nums">{locationRows.length}</dd>
+                                <dt className="text-[var(--color-ink-muted)]">
+                                    Visible locations
+                                </dt>
+                                <dd className="font-semibold tabular-nums">
+                                    {locationRows.length}
+                                </dd>
                             </div>
                             <div className="flex items-center justify-between py-2.5">
-                                <dt className="text-[var(--color-ink-muted)]">Cap reached</dt>
-                                <dd className={`font-semibold ${locationRowsTruncated ? "text-[var(--color-status-danger-ink)]" : "text-[var(--color-status-success-ink)]"}`}>
+                                <dt className="text-[var(--color-ink-muted)]">
+                                    Cap reached
+                                </dt>
+                                <dd
+                                    className={`font-semibold ${locationRowsTruncated ? "text-[var(--color-status-danger-ink)]" : "text-[var(--color-status-success-ink)]"}`}>
                                     {locationRowsTruncated ? "yes" : "no"}
                                 </dd>
                             </div>

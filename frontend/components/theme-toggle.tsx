@@ -13,7 +13,9 @@ type ThemeToggleProps = {
     compact?: boolean;
 };
 
-export function ThemeToggle({ compact = false }: ThemeToggleProps): React.JSX.Element {
+export function ThemeToggle({
+    compact = false,
+}: ThemeToggleProps): React.JSX.Element {
     const { preference, setPreference } = useTheme();
 
     return (
@@ -24,7 +26,7 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps): React.JSX.El
             <div
                 role="radiogroup"
                 aria-labelledby="theme-toggle-label"
-                className="inline-flex rounded-lg border border-[var(--color-line)] bg-[var(--color-panel-soft)] p-0.5">
+                className="inline-flex rounded-xl glass p-0.5">
                 {OPTIONS.map((option) => {
                     const selected = preference === option.value;
                     return (
@@ -37,16 +39,18 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps): React.JSX.El
                             aria-checked={selected}
                             title={option.label}
                             onClick={() => setPreference(option.value)}
-                            className={`flex h-7 items-center justify-center rounded-md transition-colors duration-[var(--motion-fast)] ${
+                            className={`flex h-7 items-center justify-center rounded-lg transition-all duration-[var(--motion-fast)] ${
                                 compact ? "w-7" : "gap-1.5 px-2.5"
                             } ${
                                 selected
-                                    ? "bg-[var(--color-accent)] text-[var(--color-ink-inverse)] shadow-sm"
+                                    ? "glass-strong text-[var(--color-accent)] shadow-[0_0_10px_var(--color-accent-glow)]"
                                     : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
                             }`}>
                             <option.Icon size={13} />
                             {!compact && (
-                                <span className="text-xs font-medium">{option.label}</span>
+                                <span className="text-xs font-medium">
+                                    {option.label}
+                                </span>
                             )}
                         </button>
                     );
