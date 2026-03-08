@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -19,6 +20,7 @@ from app.config import (
     EMBEDDING_MAX_TEXT_CHARS,
     EMBEDDING_MIN_INTERVAL_MS,
     EMBEDDING_SCOPE_ENFORCED,
+    CORS_ALLOW_ORIGINS,
     GITHUB_APP_ID,
     GITHUB_APP_PRIVATE_KEY,
     INGEST_REPO_BASE_PATH,
@@ -139,6 +141,14 @@ app = FastAPI(
     redoc_url="/redoc",
     openapi_url="/openapi.json",
     lifespan=app_lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOW_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # --- Response/request schemas (for Swagger UI) ---

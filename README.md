@@ -2,7 +2,7 @@
 
 Organizational memory for AI-native engineering.
 
-ReservoirAI indexes merged PR code, chunks it into meaningful units, computes content hashes, and surfaces cross-repo duplication and capability usage through a FastAPI backend and Streamlit dashboard.
+ReservoirAI indexes merged PR code, chunks it into meaningful units, computes content hashes, and surfaces cross-repo duplication and capability usage through a FastAPI backend and Next.js dashboard.
 
 ---
 
@@ -38,7 +38,7 @@ Current execution mode (Week 1-3 follow-up sprint):
 - **Chunking**: Python AST chunk parser (`backend/chunking/parser.py`)
 - **Storage**: PostgreSQL + `pgvector` extension initialized by schema (`backend/postgres_schema.sql`)
 - **Analytics**: SQL aggregations for dashboard endpoints (`backend/store/analytics.py`)
-- **Frontend**: Streamlit dashboard (`frontend/app.py`)
+- **Frontend**: Next.js + Tailwind dashboard (`frontend/app/`)
 
 ### Data flow
 
@@ -51,7 +51,7 @@ Current execution mode (Week 1-3 follow-up sprint):
     - others / parse failures: single `file` chunk fallback
 6. Backend computes SHA-256 `content_hash` for each chunk and stores in `chunks`.
 7. Dashboard endpoints aggregate metrics and duplicate/capability views.
-8. Streamlit frontend calls backend endpoints and renders tables/metrics.
+8. Next.js frontend calls backend endpoints and renders KPI + drill-down tables.
 
 ---
 
@@ -83,9 +83,12 @@ RepoReservoir/
 │  ├─ requirements.txt
 │  └─ README.md
 └─ frontend/
-   ├─ app.py
-   ├─ requirements.txt
-   └─ Dockerfile
+    ├─ app/
+    ├─ components/
+    ├─ lib/
+    ├─ types/
+    ├─ package.json
+    └─ Dockerfile
 ```
 
 ---
@@ -124,10 +127,10 @@ Fallback (auto-assembled by backend if `DATABASE_URL` is missing):
 
 ### Frontend service variables
 
-- `BACKEND_API_URL` (default `http://localhost:8000`)
-- `BACKEND_DOCS_URL` (browser-reachable docs host, usually `http://localhost:8000`)
+- `NEXT_PUBLIC_BACKEND_API_URL` (default `http://localhost:8000`)
+- `NEXT_PUBLIC_BACKEND_DOCS_URL` (browser-reachable docs host, usually `http://localhost:8000`)
 
-> Note: In Docker Compose, service-to-service API calls use `http://backend:8000`, but browser links must use `http://localhost:8000`.
+> Note: The Next.js dashboard calls the backend from the browser, so both API and docs URLs should be host-reachable (typically `http://localhost:8000`).
 
 ---
 
@@ -195,15 +198,15 @@ In a second terminal:
 
 ```bash
 cd frontend
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
+npm install
+npm run dev
 ```
 
 Then open:
 
 - `http://localhost:8501`
 
-Set backend URL in sidebar if you are not using `http://localhost:8000`.
+The dashboard uses `NEXT_PUBLIC_BACKEND_API_URL` and `NEXT_PUBLIC_BACKEND_DOCS_URL` from environment.
 
 ---
 
@@ -317,8 +320,8 @@ Cause:
 
 Fix:
 
-- Keep API calls inside Compose as `BACKEND_API_URL=http://backend:8000`.
-- Set browser docs link as `BACKEND_DOCS_URL=http://localhost:8000`.
+- Set `NEXT_PUBLIC_BACKEND_API_URL=http://localhost:8000`.
+- Set `NEXT_PUBLIC_BACKEND_DOCS_URL=http://localhost:8000`.
 - Rebuild frontend if needed:
 
 ```bash

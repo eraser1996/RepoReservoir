@@ -15,7 +15,7 @@ Primary URLs:
 
 - Backend API: `http://localhost:8000`
 - API docs: `http://localhost:8000/docs`
-- Frontend dashboard: `http://localhost:8501`
+- Frontend dashboard (Next.js): `http://localhost:8501`
 
 ## 2. Verify health contract
 

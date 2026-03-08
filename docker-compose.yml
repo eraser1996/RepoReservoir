@@ -34,18 +34,19 @@ services:
         depends_on:
             db:
                 condition: service_healthy
-        # Mount host repos for path-based ingest (POST /ingest/repo-from-path)
+        # Optional host mounts for path-based ingest (POST /ingest/repo-from-path).
+        # Override INGEST_REPO1_HOST_PATH / INGEST_REPO2_HOST_PATH in your .env.
         volumes:
-            - c:/Users/Gavin/budgetApp:/data/repos/budgetApp:ro
-            - c:/Users/Gavin/sampleApp:/data/repos/sampleApp:ro
+            - ${INGEST_REPO1_HOST_PATH:-./.docker/empty}:/data/repos/repo1:ro
+            - ${INGEST_REPO2_HOST_PATH:-./.docker/empty}:/data/repos/repo2:ro
 
     frontend:
         build:
             context: ./frontend
         container_name: reservoir-frontend
         environment:
-            BACKEND_API_URL: http://backend:8000
-            BACKEND_DOCS_URL: http://localhost:8000
+            NEXT_PUBLIC_BACKEND_API_URL: http://localhost:8000
+            NEXT_PUBLIC_BACKEND_DOCS_URL: http://localhost:8000
         ports:
             - "8501:8501"
         depends_on:

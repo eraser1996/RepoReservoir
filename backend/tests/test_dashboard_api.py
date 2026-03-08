@@ -104,3 +104,18 @@ def test_capability_summary_endpoint_limit_floor(monkeypatch):
             }
         ]
     }
+
+
+def test_health_endpoint_includes_cors_for_local_ui_origin():
+    """Health endpoint should allow cross-origin requests from local UI."""
+    client = TestClient(app)
+
+    response = client.get(
+        "/health",
+        headers={"Origin": "http://localhost:8501"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == (
+        "http://localhost:8501"
+    )

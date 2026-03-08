@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+    --color-canvas: #f7f6f2;
+    --color-panel: #fffef9;
+    --color-panel-soft: #f2eee4;
+    --color-panel-strong: #1f3542;
+    --color-ink: #202124;
+    --color-ink-muted: #66737f;
+    --color-ink-inverse: #f8fafc;
+    --color-line: #d6d2c4;
+    --color-accent: #b75f32;
+    --color-accent-ink: #9e4c24;
+    --radius-panel: 18px;
+    --radius-card: 14px;
+    --shadow-card: 0 10px 24px -18px rgba(32, 33, 36, 0.65);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--color-ink);
+    background:
+        radial-gradient(
+            circle at 10% 10%,
+            rgba(183, 95, 50, 0.1),
+            transparent 36%
+        ),
+        radial-gradient(
+            circle at 85% 3%,
+            rgba(31, 53, 66, 0.12),
+            transparent 35%
+        ),
+        var(--color-canvas);
+}
+
+button {
+    font: inherit;
+}
