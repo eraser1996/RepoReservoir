@@ -4,6 +4,7 @@ import { DashboardFrame } from "@/components/dashboard-frame";
 import { MetricCard } from "@/components/metric-card";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
+import { IconRefresh } from "@/components/icons";
 import { getOrgOverview } from "@/lib/api/dashboard";
 import { getBackendApiUrl } from "@/lib/env";
 import { formatPercent } from "@/lib/utils";
@@ -20,7 +21,8 @@ export default function OrgOverviewPage(): React.JSX.Element {
                 action={
                     <button
                         onClick={() => void overview.refresh()}
-                        className="rounded-md bg-[var(--color-accent)] px-3 py-2 text-sm font-semibold text-[var(--color-ink-inverse)]">
+                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-ink-inverse)] transition-all duration-[var(--motion-fast)] hover:opacity-90 active:scale-[0.98]">
+                        <IconRefresh size={14} />
                         Refresh
                     </button>
                 }
@@ -48,7 +50,7 @@ export default function OrgOverviewPage(): React.JSX.Element {
             ) : null}
 
             {overview.status === "success" && overview.data ? (
-                <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                     <MetricCard
                         label="Repos Indexed"
                         value={overview.data.repos_indexed}

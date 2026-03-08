@@ -5,8 +5,10 @@ import { DashboardFrame } from "@/components/dashboard-frame";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
 import { TableShell } from "@/components/table-shell";
+import { IconFolder, IconRefresh } from "@/components/icons";
 import { getHealth } from "@/lib/api/dashboard";
 import {
+    getIngestRepoPaths,
     normalizeIngestError,
     postIngestFile,
     postIngestRepo,
@@ -110,6 +112,141 @@ async function copyText(value: string): Promise<void> {
 
 function isRepoNameValid(value: string): boolean {
     return REPO_PATTERN.test(value.trim());
+}
+
+function ServerPathSelector({
+    value,
+    onChange,
+}: {
+    value: string;
+    onChange: (path: string) => void;
+}): React.JSX.Element {
+    const [slots, setSlots] = useState<string[]>([]);
+    const [base, setBase] = useState<string>("");
+    const [slotsStatus, setSlotsStatus] = useState<"loading" | "ok" | "error">(
+        "loading",
+    );
+    const [slotsError, setSlotsError] = useState<string | null>(null);
+    const [mode, setMode] = useState<"slot" | "custom">("slot");
+
+    useEffect(() => {
+        getIngestRepoPaths()
+            .then((data) => {
+                setBase(data.base);
+                setSlots(data.paths);
+                setSlotsStatus("ok");
+                if (
+                    value &&
+                    data.paths.length > 0 &&
+                    !data.paths.includes(value)
+                ) {
+                    setMode("custom");
+                }
+            })
+            .catch((err: unknown) => {
+                setSlotsError(normalizeIngestError(err));
+                setSlotsStatus("error");
+                setMode("custom");
+            });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const customInput = (
+        <input
+            type="text"
+            className="w-full rounded-md border border-[var(--color-line)] px-3 py-2"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="/data/repos/repo1"
+        />
+    );
+
+    if (slotsStatus === "loading") {
+        return (
+            <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+                Loading mounted paths…
+            </p>
+        );
+    }
+
+    if (slotsStatus === "error") {
+        return (
+            <div className="mt-1 space-y-2">
+                <p className="rounded-md border border-[var(--color-state-error-border)] bg-[var(--color-state-error-bg)] px-3 py-2 text-xs text-[var(--color-state-error-ink)]">
+                    {slotsError}
+                </p>
+                {customInput}
+            </div>
+        );
+    }
+
+    return (
+        <div className="mt-1 space-y-2">
+            {slots.length > 0 && (
+                <div className="flex gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setMode("slot")}
+                        className={`rounded-md px-3 py-1.5 text-xs ${
+                            mode === "slot"
+                                ? "bg-[var(--color-accent)] text-[var(--color-ink-inverse)]"
+                                : "border border-[var(--color-line)]"
+                        }`}>
+                        Mounted slots
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setMode("custom")}
+                        className={`rounded-md px-3 py-1.5 text-xs ${
+                            mode === "custom"
+                                ? "bg-[var(--color-accent)] text-[var(--color-ink-inverse)]"
+                                : "border border-[var(--color-line)]"
+                        }`}>
+                        Custom path
+                    </button>
+                </div>
+            )}
+            {mode === "slot" && slots.length > 0 ? (
+                <div className="space-y-1.5">
+                    {slots.map((slot) => (
+                        <button
+                            key={slot}
+                            type="button"
+                            onClick={() => onChange(slot)}
+                            className={`flex w-full items-center gap-2 rounded-md border px-3 py-2.5 text-left text-sm transition-colors duration-[var(--motion-fast)] ${
+                                value === slot
+                                    ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10 font-medium text-[var(--color-ink)]"
+                                    : "border-[var(--color-line)] text-[var(--color-ink-muted)] hover:border-[var(--color-accent)] hover:bg-[var(--color-panel-soft)] hover:text-[var(--color-ink)]"
+                            }`}>
+                            <IconFolder size={14} className="shrink-0" />
+                            <code className="text-xs">{slot}</code>
+                        </button>
+                    ))}
+                    <p className="text-xs text-[var(--color-ink-muted)]">
+                        Base:{" "}
+                        <code className="rounded bg-[var(--color-panel-soft)] px-1">
+                            {base}
+                        </code>
+                        . Add more mounts via{" "}
+                        <code className="rounded bg-[var(--color-panel-soft)] px-1">
+                            INGEST_REPO1_HOST_PATH
+                        </code>{" "}
+                        and{" "}
+                        <code className="rounded bg-[var(--color-panel-soft)] px-1">
+                            INGEST_REPO2_HOST_PATH
+                        </code>{" "}
+                        in{" "}
+                        <code className="rounded bg-[var(--color-panel-soft)] px-1">
+                            .env
+                        </code>
+                        .
+                    </p>
+                </div>
+            ) : (
+                customInput
+            )}
+        </div>
+    );
 }
 
 export default function AdminPage(): React.JSX.Element {
@@ -311,10 +448,10 @@ export default function AdminPage(): React.JSX.Element {
         }
 
         const warningSize = JSON.stringify(body).length;
-        if (warningSize > 2_000_000) {
+        if (warningSize > 10_000_000) {
             setRepoRun((current) => ({
                 ...current,
-                error: "Payload is very large (>2MB). Consider reducing file set to avoid request failure.",
+                error: "Payload is very large (>10MB). Consider reducing file set to avoid request failure.",
             }));
             return;
         }
@@ -396,7 +533,8 @@ export default function AdminPage(): React.JSX.Element {
                 action={
                     <button
                         onClick={() => void health.refresh()}
-                        className="rounded-md bg-[var(--color-accent)] px-3 py-2 text-sm font-semibold text-[var(--color-ink-inverse)]">
+                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-ink-inverse)] transition-all duration-[var(--motion-fast)] hover:opacity-90 active:scale-[0.98]">
+                        <IconRefresh size={14} />
                         Refresh Health
                     </button>
                 }
@@ -419,7 +557,9 @@ export default function AdminPage(): React.JSX.Element {
                     </p>
                 ) : null}
                 {health.status === "error" ? (
-                    <p className="text-sm text-rose-700">{health.error}</p>
+                    <p className="text-sm text-[var(--color-state-error-ink)]">
+                        {health.error}
+                    </p>
                 ) : null}
                 {health.status === "success" && health.data ? (
                     <div className="grid grid-cols-1 gap-2 text-sm text-[var(--color-ink)] md:grid-cols-2">
@@ -521,12 +661,12 @@ export default function AdminPage(): React.JSX.Element {
                     </button>
                 </div>
                 {singleRun.error ? (
-                    <p className="mt-2 text-sm text-rose-700">
+                    <p className="mt-2 text-sm text-[var(--color-state-error-ink)]">
                         {singleRun.error}
                     </p>
                 ) : null}
                 {singleRun.result ? (
-                    <div className="mt-3 rounded-md border border-[var(--color-line)] bg-white p-3 text-sm">
+                    <div className="mt-3 rounded-md border border-[var(--color-line)] bg-[var(--color-panel)] p-3 text-sm">
                         <p>raw_file_id: {singleRun.result.raw_file_id}</p>
                         <p>chunk_ids: {singleRun.result.chunk_ids.length}</p>
                         <details className="mt-2">
@@ -697,14 +837,14 @@ export default function AdminPage(): React.JSX.Element {
                 </div>
 
                 {repoRun.error ? (
-                    <p className="mt-2 text-sm text-rose-700">
+                    <p className="mt-2 text-sm text-[var(--color-state-error-ink)]">
                         {repoRun.error}
                     </p>
                 ) : null}
 
                 {repoRun.result ? (
                     <div className="mt-3 space-y-3">
-                        <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--color-line)] bg-white p-3 text-sm md:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--color-line)] bg-[var(--color-panel)] p-3 text-sm md:grid-cols-4">
                             <p>Ingested: {repoRun.result.ingested}</p>
                             <p>Failed: {repoRun.result.failed}</p>
                             <p>
@@ -793,14 +933,10 @@ export default function AdminPage(): React.JSX.Element {
                     </label>
                     <label className="text-sm">
                         Server path
-                        <input
-                            className="mt-1 w-full rounded-md border border-[var(--color-line)] px-3 py-2"
+                        <ServerPathSelector
                             value={pathForm.path}
-                            onChange={(event) =>
-                                setPathForm((current) => ({
-                                    ...current,
-                                    path: event.target.value,
-                                }))
+                            onChange={(path) =>
+                                setPathForm((current) => ({ ...current, path }))
                             }
                         />
                     </label>
@@ -842,14 +978,14 @@ export default function AdminPage(): React.JSX.Element {
                 </div>
 
                 {pathRun.error ? (
-                    <p className="mt-2 text-sm text-rose-700">
+                    <p className="mt-2 text-sm text-[var(--color-state-error-ink)]">
                         {pathRun.error}
                     </p>
                 ) : null}
 
                 {pathRun.result ? (
                     <div className="mt-3 space-y-3">
-                        <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--color-line)] bg-white p-3 text-sm md:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--color-line)] bg-[var(--color-panel)] p-3 text-sm md:grid-cols-4">
                             <p>Ingested: {pathRun.result.ingested}</p>
                             <p>Failed: {pathRun.result.failed}</p>
                             <p>

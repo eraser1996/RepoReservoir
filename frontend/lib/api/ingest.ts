@@ -6,6 +6,7 @@ import type {
     IngestFileResponse,
     IngestRepoFileResult,
     IngestRepoFromPathRequest,
+    IngestRepoPathsResponse,
     IngestRepoRequest,
     IngestRepoResponse,
 } from "@/types/ingest";
@@ -132,6 +133,19 @@ export async function postIngestRepo(
         45000,
     );
     return mapIngestRepoResponse(payload);
+}
+
+export async function getIngestRepoPaths(): Promise<IngestRepoPathsResponse> {
+    const payload = await fetchJson<unknown>(
+        endpoint("/ingest/repo-paths"),
+        { method: "GET" },
+        5000,
+    );
+    const source = asObject(payload);
+    return {
+        base: safeString(source.base),
+        paths: asStringArray(source.paths),
+    };
 }
 
 export async function postIngestRepoFromPath(

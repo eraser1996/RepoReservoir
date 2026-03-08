@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-test("dashboard smoke navigation", async ({ page }) => {
+test("dashboard smoke navigation", async ({ page, isMobile }) => {
     await page.goto("/");
+
+    const desktopSidebar = page.getByTestId("desktop-sidebar");
+    const mobileDrawer = page.getByTestId("mobile-nav-drawer");
+    const navContainer = isMobile ? mobileDrawer : desktopSidebar;
+
+    if (isMobile) {
+        await page.getByTestId("mobile-menu-open").click();
+    }
 
     await expect(
         page.getByRole("heading", { name: "Code Signal Dashboard" }),
@@ -10,23 +18,27 @@ test("dashboard smoke navigation", async ({ page }) => {
         page.getByRole("heading", { name: "Org Overview", exact: true }),
     ).toBeVisible();
     await expect(
-        page.getByText(/Backend Online|Backend Offline/),
+        navContainer.getByText(/Backend Online|Backend Offline/),
     ).toBeVisible();
 
-    const docsLink = page.getByRole("link", { name: "API docs (Swagger)" });
+    const docsLink = navContainer.getByRole("link", {
+        name: "API docs (Swagger)",
+    });
     await expect(docsLink).toBeVisible();
     await expect(docsLink).toHaveAttribute("href", /\/docs$/);
 
     await expect(
-        page.getByRole("link", { name: "Org Overview" }),
+        navContainer.getByRole("link", { name: /org overview/i }),
     ).toBeVisible();
     await expect(
-        page.getByRole("link", { name: "Duplicate Explorer" }),
+        navContainer.getByRole("link", { name: /duplicate explorer/i }),
     ).toBeVisible();
     await expect(
-        page.getByRole("link", { name: "Capability View" }),
+        navContainer.getByRole("link", { name: /capability view/i }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Admin" })).toBeVisible();
+    await expect(
+        navContainer.getByRole("link", { name: /admin/i }),
+    ).toBeVisible();
 
     await page.goto("/duplicate-clusters");
     await expect(
@@ -42,4 +54,58 @@ test("dashboard smoke navigation", async ({ page }) => {
     await expect(
         page.getByRole("heading", { name: "Admin Ingest Panel" }),
     ).toBeVisible();
+});
+
+test("theme toggle persists across reload", async ({ page, isMobile }) => {
+    await page.goto("/");
+
+    let darkButton = page
+        .getByTestId("desktop-sidebar")
+        .getByTestId("theme-option-dark");
+
+    if (isMobile) {
+        await page.getByTestId("mobile-menu-open").click();
+        darkButton = page
+            .getByTestId("mobile-nav-drawer")
+            .getByTestId("theme-option-dark");
+    }
+
+    await darkButton.click();
+
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("desktop sidebar collapse toggles docs link label", async ({
+    page,
+    isMobile,
+}) => {
+    test.skip(isMobile, "Desktop/tablet only interaction");
+
+    await page.goto("/");
+
+    await page.getByTestId("desktop-sidebar-toggle").click();
+    await expect(
+        page.getByRole("button", { name: "Expand sidebar" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "API" })).toBeVisible();
+});
+
+test("mobile drawer opens and closes", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Mobile-only interaction");
+
+    await page.goto("/");
+
+    await page.getByTestId("mobile-menu-open").click();
+    await expect(
+        page
+            .getByTestId("mobile-nav-drawer")
+            .getByRole("link", { name: /duplicate explorer/i }),
+    ).toBeVisible();
+
+    await page.getByTestId("mobile-menu-close").click();
+    await expect(page.getByTestId("mobile-nav-drawer")).toHaveClass(
+        /-translate-x-full/,
+    );
 });

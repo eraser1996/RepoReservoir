@@ -1,23 +1,89 @@
 @import "tailwindcss";
 
 :root {
-    --color-canvas: #f7f6f2;
-    --color-panel: #fffef9;
-    --color-panel-soft: #f2eee4;
-    --color-panel-strong: #1f3542;
-    --color-ink: #202124;
-    --color-ink-muted: #66737f;
-    --color-ink-inverse: #f8fafc;
-    --color-line: #d6d2c4;
-    --color-accent: #b75f32;
-    --color-accent-ink: #9e4c24;
+    color-scheme: light;
+    --color-canvas: #eef0ec;
+    --color-panel: #f5f7f4;
+    --color-panel-soft: #d7d9ce;
+    --color-panel-strong: #13505b;
+    --color-ink: #040404;
+    --color-ink-muted: #4a7a83;
+    --color-ink-inverse: #f0f2ef;
+    --color-line: #c4c8be;
+    --color-accent: #119da4;
+    --color-accent-ink: #0c7489;
+    --color-focus: #119da4;
+
+    --color-status-success-bg: #d5ede6;
+    --color-status-success-ink: #1b5941;
+    --color-status-success-dot: #2a8460;
+    --color-status-danger-bg: #f5dcdd;
+    --color-status-danger-ink: #6e1f2a;
+    --color-status-danger-dot: #a83040;
+
+    --color-state-info-bg: #c8eaed;
+    --color-state-info-ink: #0d3d47;
+    --color-state-info-border: #8acdd2;
+    --color-state-error-bg: #f6e0df;
+    --color-state-error-ink: #782b2f;
+    --color-state-error-border: #e8b8b5;
+
     --radius-panel: 18px;
     --radius-card: 14px;
     --shadow-card: 0 10px 24px -18px rgba(32, 33, 36, 0.65);
+    --shadow-panel: 0 24px 42px -30px rgba(32, 33, 36, 0.7);
+
+    --shell-sidebar-expanded: 286px;
+    --shell-sidebar-collapsed: 84px;
+    --shell-content-max: 1660px;
+    --shell-content-gutter: clamp(0.9rem, 1.2vw, 1.3rem);
+
+    --motion-fast: 140ms;
+    --motion-base: 220ms;
+    --motion-slow: 320ms;
+    --motion-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --motion-standard: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #020c0d;
+    --color-panel: #0b1e22;
+    --color-panel-soft: #122b31;
+    --color-panel-strong: #d7d9ce;
+    --color-ink: #d7d9ce;
+    --color-ink-muted: #7ab0b6;
+    --color-ink-inverse: #040404;
+    --color-line: #1b3e46;
+    --color-accent: #119da4;
+    --color-accent-ink: #46bfc6;
+    --color-focus: #119da4;
+
+    --color-status-success-bg: #12362b;
+    --color-status-success-ink: #8adcba;
+    --color-status-success-dot: #5dbf92;
+    --color-status-danger-bg: #38202a;
+    --color-status-danger-ink: #ffb5c2;
+    --color-status-danger-dot: #e87d90;
+
+    --color-state-info-bg: #0e2e36;
+    --color-state-info-ink: #99d9e0;
+    --color-state-info-border: #1f5464;
+    --color-state-error-bg: #3a2024;
+    --color-state-error-ink: #ffc5ca;
+    --color-state-error-border: #6e3f45;
+
+    --shadow-card: 0 16px 34px -26px rgba(0, 0, 0, 0.8);
+    --shadow-panel: 0 24px 46px -30px rgba(0, 0, 0, 0.75);
 }
 
 * {
     box-sizing: border-box;
+}
+
+*:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
 }
 
 body {
@@ -26,18 +92,124 @@ body {
     color: var(--color-ink);
     background:
         radial-gradient(
-            circle at 10% 10%,
-            rgba(183, 95, 50, 0.1),
-            transparent 36%
+            ellipse 60% 40% at 5% 0%,
+            rgba(17, 157, 164, 0.09),
+            transparent 55%
         ),
         radial-gradient(
-            circle at 85% 3%,
-            rgba(31, 53, 66, 0.12),
-            transparent 35%
+            ellipse 50% 35% at 95% 5%,
+            rgba(12, 116, 137, 0.13),
+            transparent 50%
+        ),
+        radial-gradient(
+            ellipse 40% 30% at 50% 100%,
+            rgba(19, 80, 91, 0.06),
+            transparent 50%
         ),
         var(--color-canvas);
+    transition:
+        background-color var(--motion-slow) var(--motion-standard),
+        color var(--motion-base) var(--motion-standard);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 button {
     font: inherit;
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ── Page content enter animation ── */
+.app-shell-fade {
+    animation: app-shell-fade-in var(--motion-base) var(--motion-standard) both;
+}
+
+@keyframes app-shell-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ── Online presence pulse ring ── */
+@keyframes status-pulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.55;
+        transform: scale(1.35);
+    }
+}
+
+.animate-status-pulse {
+    animation: status-pulse 2s ease-in-out infinite;
+}
+
+/* ── Skeleton shimmer ── */
+@keyframes shimmer {
+    0% {
+        background-position: -600px 0;
+    }
+    100% {
+        background-position: 600px 0;
+    }
+}
+
+.skeleton {
+    border-radius: var(--radius-card);
+    background: linear-gradient(
+        90deg,
+        var(--color-panel-soft) 25%,
+        var(--color-line) 50%,
+        var(--color-panel-soft) 75%
+    );
+    background-size: 600px 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* ── Sidebar nav tooltip on collapsed rail ── */
+[data-sidebar-collapsed="true"] [data-nav-tooltip] {
+    pointer-events: auto;
+}
+
+/* ── Table row highlight ── */
+tr[data-selected="true"] td {
+    background-color: color-mix(
+        in srgb,
+        var(--color-accent) 10%,
+        var(--color-panel)
+    );
+}
+
+/* ── Scroll area ── */
+.overflow-auto {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

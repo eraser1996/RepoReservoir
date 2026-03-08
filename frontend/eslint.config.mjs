@@ -7,6 +7,11 @@ const __dirname = dirname(__filename);
 
 const compat = new FlatCompat({ baseDirectory: __dirname });
 
-const config = [...compat.extends("next/core-web-vitals")];
+const config = [
+    {
+        ignores: [".next/**", "test-results/**", "playwright-report/**"],
+    },
+    ...compat.extends("next/core-web-vitals"),
+];
 
 export default config;

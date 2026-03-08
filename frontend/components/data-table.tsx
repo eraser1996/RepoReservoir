@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-table";
 import { useMemo, useState, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { IconSortAsc, IconSortDesc, IconSort } from "@/components/icons";
 
 type DataTableProps<T extends object> = {
     columns: ColumnDef<T>[];
@@ -148,35 +149,51 @@ export function DataTable<T extends object>({
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm outline-none ring-offset-2 focus:ring-2 focus:ring-[var(--color-accent)]"
+                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] outline-none ring-offset-2 transition-all duration-[var(--motion-fast)] focus:border-[var(--color-accent)] focus:bg-[var(--color-panel)] focus:ring-2 focus:ring-[var(--color-accent)]/30"
             />
             <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm">
                 <thead>
                     {table.getHeaderGroups().map((headerGroup) => (
                         <tr key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                                <th
-                                    key={header.id}
-                                    onClick={header.column.getToggleSortingHandler()}
-                                    className="cursor-pointer border-b border-[var(--color-line)] bg-[var(--color-panel-soft)] px-3 py-2 font-semibold text-[var(--color-ink)]">
-                                    {flexRender(
-                                        header.column.columnDef.header,
-                                        header.getContext(),
-                                    )}
-                                </th>
-                            ))}
+                            {headerGroup.headers.map((header) => {
+                                const sorted = header.column.getIsSorted();
+                                return (
+                                    <th
+                                        key={header.id}
+                                        onClick={header.column.getToggleSortingHandler()}
+                                        className={`cursor-pointer select-none border-b border-[var(--color-line)] bg-[var(--color-panel-soft)] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors duration-[var(--motion-fast)] first:rounded-tl-md last:rounded-tr-md hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,var(--color-panel-soft))] ${
+                                            sorted ? "text-[var(--color-ink)]" : "text-[var(--color-ink-muted)]"
+                                        }`}>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            {flexRender(
+                                                header.column.columnDef.header,
+                                                header.getContext(),
+                                            )}
+                                            {sorted === "asc" ? (
+                                                <IconSortAsc size={11} className="shrink-0 text-[var(--color-accent)]" />
+                                            ) : sorted === "desc" ? (
+                                                <IconSortDesc size={11} className="shrink-0 text-[var(--color-accent)]" />
+                                            ) : (
+                                                <IconSort size={11} className="shrink-0 opacity-30" />
+                                            )}
+                                        </span>
+                                    </th>
+                                );
+                            })}
                         </tr>
                     ))}
                 </thead>
                 <tbody>
-                    {table.getRowModel().rows.map((row) => (
+                    {table.getRowModel().rows.map((row, idx) => (
                         <tr
                             key={row.id}
-                            className="odd:bg-white even:bg-[var(--color-panel-soft)]">
+                            className={`transition-colors duration-[var(--motion-fast)] hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,var(--color-panel-soft))] ${
+                                idx % 2 === 0 ? "bg-[var(--color-panel)]" : "bg-[var(--color-panel-soft)]/60"
+                            }`}>
                             {row.getVisibleCells().map((cell) => (
                                 <td
                                     key={cell.id}
-                                    className="px-3 py-2 align-top text-[var(--color-ink)]">
+                                    className="px-3 py-2 align-top text-[13px] leading-5 text-[var(--color-ink)]">
                                     {flexRender(
                                         cell.column.columnDef.cell,
                                         cell.getContext(),
@@ -189,7 +206,7 @@ export function DataTable<T extends object>({
                         <tr>
                             <td
                                 colSpan={columns.length}
-                                className="px-3 py-6 text-center text-[var(--color-ink-muted)]">
+                                className="px-3 py-10 text-center text-sm text-[var(--color-ink-muted)]">
                                 No rows found.
                             </td>
                         </tr>

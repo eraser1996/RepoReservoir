@@ -10,16 +10,16 @@ export function SectionHeader({
     action,
 }: SectionHeaderProps): React.JSX.Element {
     return (
-        <header className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 className="text-xl font-semibold text-[var(--color-ink)]">
+        <header className="flex flex-col gap-4 border-b border-[var(--color-line)] pb-4 md:flex-row md:items-end md:justify-between">
+            <div className="space-y-1">
+                <h2 className="font-[var(--font-display)] text-[1.75rem] font-semibold leading-tight tracking-tight text-[var(--color-ink)]">
                     {title}
                 </h2>
-                <p className="text-sm text-[var(--color-ink-muted)]">
-                    {subtitle}
-                </p>
+                <p className="text-sm text-[var(--color-ink-muted)]">{subtitle}</p>
             </div>
-            {action}
+            {action ? (
+                <div className="shrink-0">{action}</div>
+            ) : null}
         </header>
     );
 }

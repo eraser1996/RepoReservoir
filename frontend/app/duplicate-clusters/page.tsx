@@ -6,6 +6,7 @@ import { DataTable } from "@/components/data-table";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
 import { TableShell } from "@/components/table-shell";
+import { IconRefresh } from "@/components/icons";
 import { getDuplicateClusters } from "@/lib/api/dashboard";
 import { getBackendApiUrl } from "@/lib/env";
 import { useAsyncResource } from "@/hooks/use-async-resource";
@@ -84,7 +85,8 @@ export default function DuplicateClustersPage(): React.JSX.Element {
                 action={
                     <button
                         onClick={() => void clusters.refresh()}
-                        className="rounded-md bg-[var(--color-accent)] px-3 py-2 text-sm font-semibold text-[var(--color-ink-inverse)]">
+                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-ink-inverse)] transition-all duration-[var(--motion-fast)] hover:opacity-90 active:scale-[0.98]">
+                        <IconRefresh size={14} />
                         Refresh
                     </button>
                 }
@@ -112,31 +114,59 @@ export default function DuplicateClustersPage(): React.JSX.Element {
             ) : null}
 
             {clusters.status === "success" && clusters.data ? (
-                <div className="space-y-4">
-                    <TableShell title="Clusters">
-                        <DataTable
-                            columns={clusterColumns}
-                            data={clusters.data.clusters}
-                            searchField="content_hash"
-                            searchPlaceholder="Search by hash..."
-                            urlStateKey="dc"
-                        />
-                    </TableShell>
-                    <TableShell title="Locations">
-                        {locationRowsTruncated ? (
-                            <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                                Showing the first {MAX_LOCATION_ROWS} location rows
-                                to keep the browser responsive.
-                            </p>
-                        ) : null}
-                        <DataTable
-                            columns={locationColumns}
-                            data={locationRows}
-                            searchField="path"
-                            searchPlaceholder="Search by file path..."
-                            urlStateKey="dl"
-                        />
-                    </TableShell>
+                <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+                    <div className="space-y-4">
+                        <TableShell title="Clusters">
+                            <DataTable
+                                columns={clusterColumns}
+                                data={clusters.data.clusters}
+                                searchField="content_hash"
+                                searchPlaceholder="Search by hash..."
+                                urlStateKey="dc"
+                            />
+                        </TableShell>
+                        <TableShell title="Locations">
+                            {locationRowsTruncated ? (
+                                <p className="mb-3 rounded-md border border-[var(--color-line)] bg-[var(--color-state-info-bg)] px-3 py-2 text-xs text-[var(--color-state-info-ink)]">
+                                    Showing the first {MAX_LOCATION_ROWS} location rows to keep the
+                                    browser responsive.
+                                </p>
+                            ) : null}
+                            <DataTable
+                                columns={locationColumns}
+                                data={locationRows}
+                                searchField="path"
+                                searchPlaceholder="Search by file path..."
+                                urlStateKey="dl"
+                            />
+                        </TableShell>
+                    </div>
+                    <aside className="rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 shadow-[var(--shadow-card)]">
+                        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--color-ink-muted)]">
+                            Drill Context
+                        </h3>
+                        <p className="mt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                            Use URL-synced search and sorting to share cluster investigations with
+                            operators. Filter by hash in the top table, then narrow paths
+                            in the location table below.
+                        </p>
+                        <dl className="mt-5 space-y-0 divide-y divide-[var(--color-line)] text-sm">
+                            <div className="flex items-center justify-between py-2.5">
+                                <dt className="text-[var(--color-ink-muted)]">Total clusters</dt>
+                                <dd className="font-semibold tabular-nums">{clusters.data.clusters.length}</dd>
+                            </div>
+                            <div className="flex items-center justify-between py-2.5">
+                                <dt className="text-[var(--color-ink-muted)]">Visible locations</dt>
+                                <dd className="font-semibold tabular-nums">{locationRows.length}</dd>
+                            </div>
+                            <div className="flex items-center justify-between py-2.5">
+                                <dt className="text-[var(--color-ink-muted)]">Cap reached</dt>
+                                <dd className={`font-semibold ${locationRowsTruncated ? "text-[var(--color-status-danger-ink)]" : "text-[var(--color-status-success-ink)]"}`}>
+                                    {locationRowsTruncated ? "yes" : "no"}
+                                </dd>
+                            </div>
+                        </dl>
+                    </aside>
                 </div>
             ) : null}
         </DashboardFrame>

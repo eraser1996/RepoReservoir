@@ -1,17 +1,42 @@
 type StatusBadgeProps = {
     online: boolean;
+    compact?: boolean;
 };
 
-export function StatusBadge({ online }: StatusBadgeProps): React.JSX.Element {
+export function StatusBadge({ online, compact = false }: StatusBadgeProps): React.JSX.Element {
+    if (compact) {
+        return (
+            <span
+                title={online ? "Backend Online" : "Backend Offline"}
+                className={`relative flex h-6 w-6 items-center justify-center rounded-full ${
+                    online
+                        ? "bg-[var(--color-status-success-bg)]"
+                        : "bg-[var(--color-status-danger-bg)]"
+                }`}>
+                <span
+                    className={`h-2.5 w-2.5 rounded-full ${
+                        online
+                            ? "bg-[var(--color-status-success-dot)] animate-status-pulse"
+                            : "bg-[var(--color-status-danger-dot)]"
+                    }`}
+                />
+            </span>
+        );
+    }
+
     return (
         <span
-            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] ${
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] ${
                 online
-                    ? "bg-emerald-500/15 text-emerald-700"
-                    : "bg-rose-500/15 text-rose-700"
+                    ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success-ink)]"
+                    : "bg-[var(--color-status-danger-bg)] text-[var(--color-status-danger-ink)]"
             }`}>
             <span
-                className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-rose-500"}`}
+                className={`h-1.5 w-1.5 rounded-full ${
+                    online
+                        ? "bg-[var(--color-status-success-dot)] animate-status-pulse"
+                        : "bg-[var(--color-status-danger-dot)]"
+                }`}
             />
             {online ? "Backend Online" : "Backend Offline"}
         </span>

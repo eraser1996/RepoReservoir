@@ -40,3 +40,8 @@ export type IngestRepoFromPathRequest = {
     path: string;
     commit_sha?: string;
 };
+
+export type IngestRepoPathsResponse = {
+    base: string;
+    paths: string[];
+};

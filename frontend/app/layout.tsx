@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
 
 const displayFont = Space_Grotesk({
     subsets: ["latin"],
@@ -22,10 +23,10 @@ export default function RootLayout({
     children,
 }: Readonly<{ children: React.ReactNode }>): React.JSX.Element {
     return (
-        <html lang="en">
+        <html lang="en" data-theme="light">
             <body
                 className={`${displayFont.variable} ${bodyFont.variable} font-[var(--font-body)]`}>
-                {children}
+                <ThemeProvider>{children}</ThemeProvider>
             </body>
         </html>
     );
