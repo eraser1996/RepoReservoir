@@ -91,9 +91,9 @@ function summarizeRepoResponse(data: IngestRepoResponse): {
     firstError: string;
 } {
     const total = data.ingested + data.failed;
-    const successRate = total > 0 ? `${((data.ingested / total) * 100).toFixed(1)}%` : "0.0%";
-    const firstError =
-        data.results.find((item) => !item.ok)?.error ?? "None";
+    const successRate =
+        total > 0 ? `${((data.ingested / total) * 100).toFixed(1)}%` : "0.0%";
+    const firstError = data.results.find((item) => !item.ok)?.error ?? "None";
     return { successRate, firstError };
 }
 
@@ -121,9 +121,8 @@ export default function AdminPage(): React.JSX.Element {
         content: "",
         commit_sha: "ingest",
     });
-    const [singleRun, setSingleRun] = useState<RunState<IngestFileResponse>>(
-        defaultRunState(),
-    );
+    const [singleRun, setSingleRun] =
+        useState<RunState<IngestFileResponse>>(defaultRunState());
 
     const [repoJson, setRepoJson] = useState<string>(
         '{\n  "repo": "org/repo",\n  "commit_sha": "ingest",\n  "files": [\n    {\n      "path": "src/example.py",\n      "content": "def hello():\\n    return \\\"world\\\"\\n"\n    }\n  ]\n}',
@@ -138,18 +137,16 @@ export default function AdminPage(): React.JSX.Element {
         files: [{ path: "", content: "" }],
     });
     const [repoMode, setRepoMode] = useState<"json" | "builder">("json");
-    const [repoRun, setRepoRun] = useState<RunState<IngestRepoResponse>>(
-        defaultRunState(),
-    );
+    const [repoRun, setRepoRun] =
+        useState<RunState<IngestRepoResponse>>(defaultRunState());
 
     const [pathForm, setPathForm] = useState({
         repo: "",
         path: "",
         commit_sha: "ingest",
     });
-    const [pathRun, setPathRun] = useState<RunState<IngestRepoResponse>>(
-        defaultRunState(),
-    );
+    const [pathRun, setPathRun] =
+        useState<RunState<IngestRepoResponse>>(defaultRunState());
 
     useEffect(() => {
         const saved = localStorage.getItem(STORAGE_KEYS.single);
@@ -223,7 +220,10 @@ export default function AdminPage(): React.JSX.Element {
 
     async function runSingleIngest(): Promise<void> {
         if (singleValidation) {
-            setSingleRun((current) => ({ ...current, error: singleValidation }));
+            setSingleRun((current) => ({
+                ...current,
+                error: singleValidation,
+            }));
             return;
         }
 
@@ -337,7 +337,10 @@ export default function AdminPage(): React.JSX.Element {
             if (repoMode === "json") {
                 localStorage.setItem(STORAGE_KEYS.repoJson, pretty(body));
             } else {
-                localStorage.setItem(STORAGE_KEYS.repoBuilder, pretty(repoBuilder));
+                localStorage.setItem(
+                    STORAGE_KEYS.repoBuilder,
+                    pretty(repoBuilder),
+                );
             }
         } catch (error) {
             setRepoRun((current) => ({
@@ -411,7 +414,9 @@ export default function AdminPage(): React.JSX.Element {
 
             <TableShell title="Diagnostics (/health)">
                 {health.status === "loading" ? (
-                    <p className="text-sm text-[var(--color-ink-muted)]">Checking backend health...</p>
+                    <p className="text-sm text-[var(--color-ink-muted)]">
+                        Checking backend health...
+                    </p>
                 ) : null}
                 {health.status === "error" ? (
                     <p className="text-sm text-rose-700">{health.error}</p>
@@ -419,9 +424,20 @@ export default function AdminPage(): React.JSX.Element {
                 {health.status === "success" && health.data ? (
                     <div className="grid grid-cols-1 gap-2 text-sm text-[var(--color-ink)] md:grid-cols-2">
                         <p>Status: {health.data.status}</p>
-                        <p>DB configured: {health.data.database_configured ? "yes" : "no"}</p>
-                        <p>DB reachable: {health.data.database_reachable ? "yes" : "no"}</p>
-                        <p>Webhook secret: {health.data.webhook_secret_configured ? "yes" : "no"}</p>
+                        <p>
+                            DB configured:{" "}
+                            {health.data.database_configured ? "yes" : "no"}
+                        </p>
+                        <p>
+                            DB reachable:{" "}
+                            {health.data.database_reachable ? "yes" : "no"}
+                        </p>
+                        <p>
+                            Webhook secret:{" "}
+                            {health.data.webhook_secret_configured
+                                ? "yes"
+                                : "no"}
+                        </p>
                     </div>
                 ) : null}
             </TableShell>
@@ -487,7 +503,9 @@ export default function AdminPage(): React.JSX.Element {
                         disabled={singleRun.loading}
                         onClick={() => void runSingleIngest()}
                         className="rounded-md bg-[var(--color-accent)] px-3 py-2 text-sm font-semibold text-[var(--color-ink-inverse)] disabled:opacity-60">
-                        {singleRun.loading ? "Running..." : "Run Single File Ingest"}
+                        {singleRun.loading
+                            ? "Running..."
+                            : "Run Single File Ingest"}
                     </button>
                     <button
                         type="button"
@@ -503,14 +521,18 @@ export default function AdminPage(): React.JSX.Element {
                     </button>
                 </div>
                 {singleRun.error ? (
-                    <p className="mt-2 text-sm text-rose-700">{singleRun.error}</p>
+                    <p className="mt-2 text-sm text-rose-700">
+                        {singleRun.error}
+                    </p>
                 ) : null}
                 {singleRun.result ? (
                     <div className="mt-3 rounded-md border border-[var(--color-line)] bg-white p-3 text-sm">
                         <p>raw_file_id: {singleRun.result.raw_file_id}</p>
                         <p>chunk_ids: {singleRun.result.chunk_ids.length}</p>
                         <details className="mt-2">
-                            <summary className="cursor-pointer">Raw JSON</summary>
+                            <summary className="cursor-pointer">
+                                Raw JSON
+                            </summary>
                             <pre className="mt-2 overflow-auto rounded bg-[var(--color-panel-soft)] p-2 text-xs">
                                 {singleRun.responseJson}
                             </pre>
@@ -588,7 +610,10 @@ export default function AdminPage(): React.JSX.Element {
                                                     ...next[index],
                                                     path: event.target.value,
                                                 };
-                                                return { ...current, files: next };
+                                                return {
+                                                    ...current,
+                                                    files: next,
+                                                };
                                             })
                                         }
                                     />
@@ -605,7 +630,10 @@ export default function AdminPage(): React.JSX.Element {
                                                     ...next[index],
                                                     content: event.target.value,
                                                 };
-                                                return { ...current, files: next };
+                                                return {
+                                                    ...current,
+                                                    files: next,
+                                                };
                                             })
                                         }
                                     />
@@ -619,7 +647,10 @@ export default function AdminPage(): React.JSX.Element {
                                 onClick={() =>
                                     setRepoBuilder((current) => ({
                                         ...current,
-                                        files: [...current.files, { path: "", content: "" }],
+                                        files: [
+                                            ...current.files,
+                                            { path: "", content: "" },
+                                        ],
                                     }))
                                 }
                                 className="rounded-md border border-[var(--color-line)] px-3 py-2 text-sm">
@@ -666,7 +697,9 @@ export default function AdminPage(): React.JSX.Element {
                 </div>
 
                 {repoRun.error ? (
-                    <p className="mt-2 text-sm text-rose-700">{repoRun.error}</p>
+                    <p className="mt-2 text-sm text-rose-700">
+                        {repoRun.error}
+                    </p>
                 ) : null}
 
                 {repoRun.result ? (
@@ -674,8 +707,20 @@ export default function AdminPage(): React.JSX.Element {
                         <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--color-line)] bg-white p-3 text-sm md:grid-cols-4">
                             <p>Ingested: {repoRun.result.ingested}</p>
                             <p>Failed: {repoRun.result.failed}</p>
-                            <p>Success: {summarizeRepoResponse(repoRun.result).successRate}</p>
-                            <p>First error: {summarizeRepoResponse(repoRun.result).firstError}</p>
+                            <p>
+                                Success:{" "}
+                                {
+                                    summarizeRepoResponse(repoRun.result)
+                                        .successRate
+                                }
+                            </p>
+                            <p>
+                                First error:{" "}
+                                {
+                                    summarizeRepoResponse(repoRun.result)
+                                        .firstError
+                                }
+                            </p>
                         </div>
                         <div className="overflow-auto rounded-md border border-[var(--color-line)]">
                             <table className="w-full min-w-[760px] text-left text-xs">
@@ -683,26 +728,46 @@ export default function AdminPage(): React.JSX.Element {
                                     <tr>
                                         <th className="px-2 py-2">path</th>
                                         <th className="px-2 py-2">ok</th>
-                                        <th className="px-2 py-2">raw_file_id</th>
-                                        <th className="px-2 py-2">chunk_count</th>
+                                        <th className="px-2 py-2">
+                                            raw_file_id
+                                        </th>
+                                        <th className="px-2 py-2">
+                                            chunk_count
+                                        </th>
                                         <th className="px-2 py-2">error</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {repoRun.result.results.map((row, index) => (
-                                        <tr key={`${row.path}-${index}`} className="border-t border-[var(--color-line)]">
-                                            <td className="px-2 py-2">{row.path}</td>
-                                            <td className="px-2 py-2">{row.ok ? "yes" : "no"}</td>
-                                            <td className="px-2 py-2">{row.raw_file_id ?? ""}</td>
-                                            <td className="px-2 py-2">{row.chunk_ids.length}</td>
-                                            <td className="px-2 py-2">{row.error ?? ""}</td>
-                                        </tr>
-                                    ))}
+                                    {repoRun.result.results.map(
+                                        (row, index) => (
+                                            <tr
+                                                key={`${row.path}-${index}`}
+                                                className="border-t border-[var(--color-line)]">
+                                                <td className="px-2 py-2">
+                                                    {row.path}
+                                                </td>
+                                                <td className="px-2 py-2">
+                                                    {row.ok ? "yes" : "no"}
+                                                </td>
+                                                <td className="px-2 py-2">
+                                                    {row.raw_file_id ?? ""}
+                                                </td>
+                                                <td className="px-2 py-2">
+                                                    {row.chunk_ids.length}
+                                                </td>
+                                                <td className="px-2 py-2">
+                                                    {row.error ?? ""}
+                                                </td>
+                                            </tr>
+                                        ),
+                                    )}
                                 </tbody>
                             </table>
                         </div>
                         <details>
-                            <summary className="cursor-pointer text-sm">Raw JSON</summary>
+                            <summary className="cursor-pointer text-sm">
+                                Raw JSON
+                            </summary>
                             <pre className="mt-2 overflow-auto rounded bg-[var(--color-panel-soft)] p-2 text-xs">
                                 {repoRun.responseJson}
                             </pre>
@@ -777,7 +842,9 @@ export default function AdminPage(): React.JSX.Element {
                 </div>
 
                 {pathRun.error ? (
-                    <p className="mt-2 text-sm text-rose-700">{pathRun.error}</p>
+                    <p className="mt-2 text-sm text-rose-700">
+                        {pathRun.error}
+                    </p>
                 ) : null}
 
                 {pathRun.result ? (
@@ -785,11 +852,25 @@ export default function AdminPage(): React.JSX.Element {
                         <div className="grid grid-cols-1 gap-2 rounded-md border border-[var(--color-line)] bg-white p-3 text-sm md:grid-cols-4">
                             <p>Ingested: {pathRun.result.ingested}</p>
                             <p>Failed: {pathRun.result.failed}</p>
-                            <p>Success: {summarizeRepoResponse(pathRun.result).successRate}</p>
-                            <p>First error: {summarizeRepoResponse(pathRun.result).firstError}</p>
+                            <p>
+                                Success:{" "}
+                                {
+                                    summarizeRepoResponse(pathRun.result)
+                                        .successRate
+                                }
+                            </p>
+                            <p>
+                                First error:{" "}
+                                {
+                                    summarizeRepoResponse(pathRun.result)
+                                        .firstError
+                                }
+                            </p>
                         </div>
                         <details>
-                            <summary className="cursor-pointer text-sm">Raw JSON</summary>
+                            <summary className="cursor-pointer text-sm">
+                                Raw JSON
+                            </summary>
                             <pre className="mt-2 overflow-auto rounded bg-[var(--color-panel-soft)] p-2 text-xs">
                                 {pathRun.responseJson}
                             </pre>
