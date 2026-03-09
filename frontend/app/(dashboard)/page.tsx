@@ -1,6 +1,5 @@
 "use client";
 
-import { DashboardFrame } from "@/components/dashboard-frame";
 import { MetricCard } from "@/components/metric-card";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
@@ -14,7 +13,7 @@ export default function OrgOverviewPage(): React.JSX.Element {
     const overview = useAsyncResource(getOrgOverview);
 
     return (
-        <DashboardFrame>
+        <>
             <SectionHeader
                 title="Org Overview"
                 subtitle="Executive snapshot of repository indexing and duplicate density."
@@ -74,6 +73,6 @@ export default function OrgOverviewPage(): React.JSX.Element {
                     />
                 </section>
             ) : null}
-        </DashboardFrame>
+        </>
     );
 }

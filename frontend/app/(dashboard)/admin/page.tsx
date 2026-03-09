@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DashboardFrame } from "@/components/dashboard-frame";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
 import { TableShell } from "@/components/table-shell";
@@ -705,7 +704,7 @@ export default function AdminPage(): React.JSX.Element {
     }
 
     return (
-        <DashboardFrame>
+        <>
             <SectionHeader
                 title="Admin Ingest Panel"
                 subtitle="Operator tools for in-browser ingest testing and payload debugging."
@@ -1418,6 +1417,6 @@ export default function AdminPage(): React.JSX.Element {
                     </div>
                 ) : null}
             </TableShell>
-        </DashboardFrame>
+        </>
     );
 }

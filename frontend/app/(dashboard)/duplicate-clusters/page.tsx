@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { DashboardFrame } from "@/components/dashboard-frame";
 import { DataTable } from "@/components/data-table";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
@@ -78,7 +77,7 @@ export default function DuplicateClustersPage(): React.JSX.Element {
             : { rows: [], truncated: false };
 
     return (
-        <DashboardFrame>
+        <>
             <SectionHeader
                 title="Duplicate Explorer"
                 subtitle="Most repeated chunk signatures with traceable source locations."
@@ -182,6 +181,6 @@ export default function DuplicateClustersPage(): React.JSX.Element {
                     </aside>
                 </div>
             ) : null}
-        </DashboardFrame>
+        </>
     );
 }

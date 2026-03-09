@@ -69,17 +69,16 @@ export function DataTable<T extends object>({
         }
 
         const nextFilter = searchParams.get(filterParam) ?? "";
-        const nextSorting = parseSorting(searchParams.get(sortParam));
-        const currentSorting = encodeSorting(sorting);
-        const syncedSorting = encodeSorting(nextSorting);
+        const nextSortEncoded = searchParams.get(sortParam) ?? "";
 
-        if (nextFilter !== filter) {
-            setFilter(nextFilter);
-        }
-        if (currentSorting !== syncedSorting) {
-            setSorting(nextSorting);
-        }
-    }, [filter, filterParam, searchParams, sortParam, sorting, urlStateKey]);
+        setFilter((prev) => (prev !== nextFilter ? nextFilter : prev));
+        setSorting((prev) => {
+            const prevEncoded = encodeSorting(prev);
+            return prevEncoded !== nextSortEncoded
+                ? parseSorting(nextSortEncoded)
+                : prev;
+        });
+    }, [filterParam, searchParams, sortParam, urlStateKey]);
 
     useEffect(() => {
         if (!urlStateKey) {

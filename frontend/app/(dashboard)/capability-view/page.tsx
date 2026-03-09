@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { DashboardFrame } from "@/components/dashboard-frame";
 import { DataTable } from "@/components/data-table";
 import { SectionHeader } from "@/components/section-header";
 import { StatePanel } from "@/components/state-panel";
@@ -28,7 +27,7 @@ export default function CapabilityViewPage(): React.JSX.Element {
     const capabilities = useAsyncResource(() => getCapabilitySummary(100));
 
     return (
-        <DashboardFrame>
+        <>
             <SectionHeader
                 title="Capability View"
                 subtitle="Function and chunk capability usage across repositories."
@@ -105,6 +104,6 @@ export default function CapabilityViewPage(): React.JSX.Element {
                     </aside>
                 </div>
             ) : null}
-        </DashboardFrame>
+        </>
     );
 }
