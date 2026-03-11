@@ -349,6 +349,17 @@ Not yet implemented:
 
 ---
 
-## License
+## Licensing
 
-No explicit license file is currently present in the repository. Add a `LICENSE` file before public distribution.
+RepoReservoir follows an open-core model.
+
+**Open Source:**
+
+- `cli/` (MIT License)
+
+**Proprietary:**
+
+- `cloud/`
+- `graph-engine/`
+
+The CLI scanner is open source to allow developers to analyze their repositories locally. The hosted platform and organizational capability graph remain proprietary.
