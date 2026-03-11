@@ -16,9 +16,9 @@ docker compose up --build
 - API health: `GET http://localhost:8000/health`
 - PostgreSQL: `localhost:5432`
 
-#### Pilot scope freeze in Docker Compose
+#### Optional scope (allowlist) in Docker Compose
 
-To enforce pilot org/repo allowlists during webhook ingestion, set
+To restrict ingestion and embedding to specific repos and path prefixes, set
 `PILOT_SCOPE_CONFIG_PATH` to a file path inside the backend container.
 
 This repository includes `backend/pilot-scope.sample.json`, which is copied to
@@ -93,7 +93,7 @@ $env:CORS_ALLOW_ORIGINS = "http://localhost:8501,http://localhost:3000"
 
 ### Structured logging contract
 
-Backend logs support JSON output for pilot operations.
+Backend logs support JSON output for structured logging.
 
 - `LOG_FORMAT=json` emits one JSON object per line.
 - `LOG_LEVEL=INFO` (or `DEBUG`, `WARNING`, etc.) controls verbosity.
@@ -102,11 +102,11 @@ JSON log fields include `timestamp`, `level`, `logger`, `message`, plus
 context keys from `extra={...}` (for example: `repo`, `pr_number`,
 `skip_reasons`, `chunk_id`).
 
-### Embedding guardrails (pilot)
+### Embedding guardrails
 
 `POST /chunks/{chunk_id}/embed` enforces runtime controls:
 
-- pilot scope checks (repo allowlist and path exclusions)
+- scope checks (repo allowlist and path exclusions)
 - max text length guardrail
 - request rate interval guardrail
 - max concurrent embedding requests
@@ -122,32 +122,30 @@ Environment variables:
 
 ### Baseline and golden dataset instrumentation
 
-From `backend/` you can generate repeatable pilot-readiness metrics:
+From `backend/` you can generate repeatable baseline and golden run metrics using the sample datasets in `backend/samples/`:
 
 ```bash
 python scripts/pilot_baseline_runner.py \
-	--dataset ../docs/pilot/baseline-dataset.sample.json \
+	--dataset samples/baseline-dataset.sample.json \
 	--api-base http://localhost:8000 \
 	--webhook-secret "$WEBHOOK_SECRET" \
 	--label baseline \
-	--output ../docs/pilot/baseline-report.sample.json
+	--output samples/baseline-report.sample.json
 ```
 
 Then compare a golden run against baseline:
 
 ```bash
 python scripts/pilot_baseline_runner.py \
-	--dataset ../docs/pilot/golden-dataset.sample.json \
+	--dataset samples/golden-dataset.sample.json \
 	--api-base http://localhost:8000 \
 	--webhook-secret "$WEBHOOK_SECRET" \
-	--baseline-report ../docs/pilot/baseline-report.sample.json \
-	--gate-config ../docs/pilot/golden-gate.sample.json \
+	--baseline-report samples/baseline-report.sample.json \
+	--gate-config samples/golden-gate.sample.json \
 	--fail-on-gate \
 	--label golden \
-	--output ../docs/pilot/golden-report.sample.json
+	--output samples/golden-report.sample.json
 ```
-
-See `../docs/pilot/README.md` for dataset structure and report fields.
 
 ### Organization report (CLI)
 
@@ -167,32 +165,32 @@ python cli.py scan --api-base http://localhost:8000
 
 Optional: `--limit-clusters` (default 100) and `--limit-capabilities` (default 200) control how many duplicate clusters and capabilities are fetched. The report shows repositories analyzed, files and functions, top reused capabilities, duplicate clusters, AI generation signals (heuristic), and org duplication rate.
 
-### Pilot baseline/golden (CLI)
+### Baseline/golden (CLI)
 
 The same baseline and golden dataset instrumentation can be run via the CLI.
 
 From repo root:
 
 ```bash
-python -m backend pilot --dataset docs/pilot/baseline-dataset.sample.json --api-base http://localhost:8000 --label baseline --output docs/pilot/baseline-report.local.json
+python -m backend pilot --dataset backend/samples/baseline-dataset.sample.json --api-base http://localhost:8000 --label baseline --output backend/samples/baseline-report.local.json
 ```
 
 Golden run with gate (from repo root):
 
 ```bash
-python -m backend pilot --dataset docs/pilot/golden-dataset.sample.json --api-base http://localhost:8000 --baseline-report docs/pilot/baseline-report.local.json --gate-config docs/pilot/golden-gate.sample.json --fail-on-gate --label golden --output docs/pilot/golden-report.local.json
+python -m backend pilot --dataset backend/samples/golden-dataset.sample.json --api-base http://localhost:8000 --baseline-report backend/samples/baseline-report.local.json --gate-config backend/samples/golden-gate.sample.json --fail-on-gate --label golden --output backend/samples/golden-report.local.json
 ```
 
-From `backend/`: use `python cli.py pilot ...` with the same options. Optional: `--webhook-secret` when the dataset includes webhook payloads.
+From `backend/`: use `python cli.py pilot ...` with the same options (e.g. `--dataset samples/baseline-dataset.sample.json --output samples/baseline-report.local.json`). Optional: `--webhook-secret` when the dataset includes webhook payloads.
 
 ### Insight report (CLI)
 
-Generate the pilot insight report markdown from baseline and/or golden report JSON.
+Generate the insight report markdown from baseline and/or golden report JSON. The default template is `backend/templates/insight-report.template.md`.
 
 From repo root:
 
 ```bash
-python -m backend report --baseline-report docs/pilot/baseline-report.local.json --golden-report docs/pilot/golden-report.local.json --output docs/pilot/insight-report.md
+python -m backend report --baseline-report backend/samples/baseline-report.local.json --golden-report backend/samples/golden-report.local.json --output backend/samples/insight-report.md
 ```
 
 Provide at least one of `--baseline-report` or `--golden-report`. Use `--template` to override the default template path; omit `--output` to print to stdout.
@@ -211,4 +209,4 @@ Manual migration is still available if needed:
 docker exec -i reservoir-db psql -U reservoir -d reservoirai < backend/migrations/001_add_chunks_embedding.sql
 ```
 
-See [../docs/setup.md](../docs/setup.md) for full setup.
+See the root [README.md](../README.md) for full setup and environment configuration.

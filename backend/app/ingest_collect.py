@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# Extensions to ingest (parser-supported code and common config). Align with docs/repo-upload-and-chunking.md.
+# Extensions to ingest (parser-supported code and common config).
 INGEST_EXTENSIONS = {
     ".py",
     ".js", ".mjs", ".cjs",

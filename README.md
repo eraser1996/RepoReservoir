@@ -6,26 +6,21 @@ ReservoirAI indexes merged PR code, chunks it into meaningful units, computes co
 
 ---
 
-## Why this project exists
+## What it does
 
-Engineering orgs repeatedly re-implement the same logic across repositories, especially with AI-assisted coding. ReservoirAI provides an initial “organizational memory” layer by answering:
+Engineering orgs repeatedly re-implement the same logic across repositories, especially with AI-assisted coding. ReservoirAI provides an organizational memory layer by answering:
 
 - Where is logic duplicated across repos?
 - Which capabilities are implemented in multiple places?
 - How much duplication exists at the chunk level?
 
-Current pilot wedge:
+Current features:
 
 - GitHub App webhook ingestion for merged PRs
 - File/chunk persistence in PostgreSQL
 - Hash-based duplicate clustering
 - Dashboard views for org metrics, duplicate explorer, and capability summary
-
-Current execution mode (Week 1-3 follow-up sprint):
-
-- Reliability over new feature surface area
-- Deterministic ingestion scope (code-only files)
-- Actionable duplicate insights for one pilot GitHub org
+- Vector similarity search over chunk embeddings (optional)
 
 ---
 
@@ -60,10 +55,6 @@ Current execution mode (Week 1-3 follow-up sprint):
 ```text
 RepoReservoir/
 ├─ docker-compose.yml
-├─ PROJECT_GOAL.md
-├─ docs/
-│  ├─ setup.md
-│  └─ launch.md
 ├─ backend/
 │  ├─ app/
 │  │  ├─ config.py
@@ -78,6 +69,8 @@ RepoReservoir/
 │  │  ├─ raw_files.py
 │  │  ├─ chunks.py
 │  │  └─ analytics.py
+│  ├─ templates/
+│  ├─ samples/
 │  ├─ tests/
 │  ├─ postgres_schema.sql
 │  ├─ requirements.txt
@@ -246,14 +239,11 @@ The dashboard uses `NEXT_PUBLIC_BACKEND_API_URL` and `NEXT_PUBLIC_BACKEND_DOCS_U
             - emits structured skip reasons per PR run
         - Persists each file transactionally (`raw_files` + `chunks` all-or-nothing).
 
-### Vector endpoints (Week 3)
+### Vector endpoints
 
 - `POST /chunks/similar`
     - Similarity search by input `embedding` or existing `chunk_id`.
-    - Pilot guardrails:
-        - `top_k` defaults to `20`, bounded to `1..50`
-        - optional `repo` exact-match filter
-        - optional `path_prefix` filter
+    - Options: `top_k` (default `20`, bounded to `1..50`), optional `repo` exact-match filter, optional `path_prefix` filter.
 - `POST /chunks/{chunk_id}/embedding`
     - Stores a precomputed embedding vector (provider-agnostic).
 - `POST /chunks/{chunk_id}/embed`
@@ -306,7 +296,7 @@ pytest tests/ -v
 5. Generate private key and set `GITHUB_APP_PRIVATE_KEY`.
 6. Install app on target repository/org.
 
-Full instructions: `docs/setup.md`.
+See the Environment configuration and Quick start sections above for full setup.
 
 ---
 
@@ -343,26 +333,17 @@ docker compose up -d --build frontend
 
 ## Current scope and limitations
 
-This repository currently provides hash-based duplicate detection, vector similarity retrieval, and capability aggregation over ingested chunk metadata.
+This repository provides hash-based duplicate detection, vector similarity retrieval, and capability aggregation over ingested chunk metadata.
 
-Not yet implemented in MVP code path:
+Not yet implemented:
 
 - LLM summarization/capability labeling agent
 - PR comment automation
-
-Week 3 completion checks:
-
-- Manual flow: `POST /ingest/file` → store/generate chunk embedding → `POST /chunks/similar`
-- Automated flow: vector API/store tests plus pgvector integration test in `backend/tests/test_vector_integration.py`
-
-Roadmap details remain in `PROJECT_GOAL.md`.
 
 ---
 
 ## Additional docs
 
-- Setup guide: `docs/setup.md`
-- Launch quick reference: `docs/launch.md`
 - Backend-specific notes: `backend/README.md`
 - Release history: `CHANGELOG.md`
 

@@ -1,9 +1,0 @@
-{
-    "allowed_organizations": ["pilot-org"],
-    "allowed_repositories": [
-        "pilot-org/repo-a",
-        "pilot-org/repo-b",
-        "pilot-org/repo-c"
-    ],
-    "excluded_path_prefixes": ["vendor/", "docs/", "generated/"]
-}
