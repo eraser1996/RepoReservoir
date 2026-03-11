@@ -69,6 +69,13 @@ def env_int(name: str, default: int) -> int:
         return default
 
 
+def env_csv(name: str, default: str = "") -> list[str]:
+    """Parse comma-separated env var into an ordered unique list."""
+    raw = os.getenv(name, default)
+    values = [item.strip() for item in raw.split(",") if item.strip()]
+    return list(dict.fromkeys(values))
+
+
 # GitHub App
 GITHUB_APP_ID: str = os.getenv("GITHUB_APP_ID", "")
 GITHUB_APP_PRIVATE_KEY: str = _get_private_key()
@@ -205,6 +212,17 @@ EMBEDDING_MAX_TEXT_CHARS: int = max(1, env_int("EMBEDDING_MAX_TEXT_CHARS", 8191)
 # Logging
 LOG_FORMAT: str = os.getenv("LOG_FORMAT", "json").strip().lower()
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").strip().upper()
+
+# API CORS
+CORS_ALLOW_ORIGINS: list[str] = env_csv(
+    "CORS_ALLOW_ORIGINS",
+    (
+        "http://localhost:3000,"
+        "http://127.0.0.1:3000,"
+        "http://localhost:8501,"
+        "http://127.0.0.1:8501"
+    ),
+)
 
 
 # PostgreSQL

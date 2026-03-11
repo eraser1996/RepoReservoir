@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -19,6 +20,7 @@ from app.config import (
     EMBEDDING_MAX_TEXT_CHARS,
     EMBEDDING_MIN_INTERVAL_MS,
     EMBEDDING_SCOPE_ENFORCED,
+    CORS_ALLOW_ORIGINS,
     GITHUB_APP_ID,
     GITHUB_APP_PRIVATE_KEY,
     INGEST_REPO_BASE_PATH,
@@ -139,6 +141,14 @@ app = FastAPI(
     redoc_url="/redoc",
     openapi_url="/openapi.json",
     lifespan=app_lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOW_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # --- Response/request schemas (for Swagger UI) ---
@@ -448,6 +458,13 @@ class IngestRepoFromPathRequest(BaseModel):
     commit_sha: str = Field("ingest", description="Commit ref for this ingest (default: ingest).")
 
 
+class IngestRepoPathsResponse(BaseModel):
+    """Available server paths for path-based ingest."""
+
+    base: str = Field(..., description="Resolved INGEST_REPO_BASE_PATH.")
+    paths: list[str] = Field(..., description="Absolute paths of top-level subdirectories under base.")
+
+
 @app.post(
     "/ingest/file",
     response_model=IngestFileResponse,
@@ -515,6 +532,37 @@ def ingest_repo(body: IngestRepoRequest) -> dict:
                 "error": "Failed to ingest file.",
             })
     return {"ingested": ingested, "failed": failed, "results": results}
+
+
+@app.get(
+    "/ingest/repo-paths",
+    response_model=IngestRepoPathsResponse,
+    tags=["Ingest"],
+    summary="List available server paths for path-based ingest",
+    description=(
+        "Returns top-level subdirectories under INGEST_REPO_BASE_PATH. "
+        "Use this to discover which mounted directories are available for POST /ingest/repo-from-path. "
+        "Returns 503 if INGEST_REPO_BASE_PATH is not configured."
+    ),
+    responses={
+        503: {"description": "INGEST_REPO_BASE_PATH not configured."},
+    },
+)
+def list_ingest_repo_paths() -> dict:
+    """List top-level subdirectories under INGEST_REPO_BASE_PATH."""
+    if not INGEST_REPO_BASE_PATH:
+        raise HTTPException(
+            status_code=503,
+            detail="Path-based ingest is not configured (set INGEST_REPO_BASE_PATH).",
+        )
+    base = Path(INGEST_REPO_BASE_PATH).resolve()
+    if not base.is_dir():
+        raise HTTPException(
+            status_code=503,
+            detail="INGEST_REPO_BASE_PATH is not a valid directory.",
+        )
+    paths = sorted(str(p) for p in base.iterdir() if p.is_dir())
+    return {"base": str(base), "paths": paths}
 
 
 @app.post(

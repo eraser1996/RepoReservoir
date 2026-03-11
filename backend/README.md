@@ -70,9 +70,26 @@ Included: `.ts`, `.html`, `.scss`, `.css`, `.js`, `.json`. Skipped: `node_module
 
 #### Ingest by path (API reads from disk)
 
-To use `POST /ingest/repo-from-path`, set `INGEST_REPO_BASE_PATH` to an allowed base directory on the server, mount your repo into the container under that base, then send the path in the request. Example with Docker Compose: set `INGEST_REPO_BASE_PATH=/data/repos`, uncomment and adjust the backend volume in `docker-compose.yml` (e.g. mount your repo to `/data/repos/budgetApp`), then `POST /ingest/repo-from-path` with body `{"repo": "budgetApp", "path": "/data/repos/budgetApp"}`. Package and dependency directories (e.g. `node_modules`, `vendor`, `venv`) are never ingested.
+To use `POST /ingest/repo-from-path`, set `INGEST_REPO_BASE_PATH` to an allowed base directory on the server, mount your repo into the container under that base, then send the path in the request. Example with Docker Compose: set `INGEST_REPO_BASE_PATH=/data/repos` and set `INGEST_REPO1_HOST_PATH` (and optionally `INGEST_REPO2_HOST_PATH`) in `.env`, then call `POST /ingest/repo-from-path` with body `{"repo": "budgetApp", "path": "/data/repos/repo1"}` (or `/data/repos/repo2`). Package and dependency directories (e.g. `node_modules`, `vendor`, `venv`) are never ingested.
 
 Set `DATABASE_URL` (or PG env vars) in `.env` before running locally. Set `OPENAI_API_KEY` to use the chunk embedding endpoint.
+
+### CORS for local UI
+
+The backend allows local frontend origins by default:
+
+- `http://localhost:3000`
+- `http://127.0.0.1:3000`
+- `http://localhost:8501`
+- `http://127.0.0.1:8501`
+
+Override with `CORS_ALLOW_ORIGINS` (comma-separated) when your UI runs on a different host/port.
+
+PowerShell example:
+
+```powershell
+$env:CORS_ALLOW_ORIGINS = "http://localhost:8501,http://localhost:3000"
+```
 
 ### Structured logging contract
 

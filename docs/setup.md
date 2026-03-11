@@ -38,13 +38,16 @@ docker compose up --build
 3. The schema in `backend/postgres_schema.sql` is auto-applied on first DB
    startup via Docker init scripts.
 4. On backend startup, idempotent vector schema convergence also runs for
-    existing volumes (ensures pgvector extension, `chunks.embedding`, and
-    `chunks_embedding_hnsw` index are present).
+   existing volumes (ensures pgvector extension, `chunks.embedding`, and
+   `chunks_embedding_hnsw` index are present).
 5. The backend service in Compose uses:
     - `DATABASE_URL=postgresql://reservoir:reservoir@db:5432/reservoirai`
+    - Optional host repo mounts for `POST /ingest/repo-from-path`:
+      `INGEST_REPO1_HOST_PATH` and `INGEST_REPO2_HOST_PATH` (both optional).
+      If unset, Compose mounts a safe empty fallback directory.
 6. The frontend service in Compose uses:
-    - `BACKEND_API_URL=http://backend:8000`
-    - `BACKEND_DOCS_URL=http://localhost:8000`
+    - `NEXT_PUBLIC_BACKEND_API_URL=http://localhost:8000`
+    - `NEXT_PUBLIC_BACKEND_DOCS_URL=http://localhost:8000`
 
 If you need a clean re-init of schema data:
 
@@ -91,38 +94,38 @@ With the backend running, open:
 - **ReDoc:** [http://localhost:8000/redoc](http://localhost:8000/redoc) — alternative read-only API documentation.
 - **OpenAPI JSON:** [http://localhost:8000/openapi.json](http://localhost:8000/openapi.json) — raw OpenAPI 3 schema.
 
-## Run the frontend (Python / Streamlit)
+## Run the frontend (Next.js)
 
 From the repo root (or if you're already in `frontend`, skip the first line):
 
 ```bash
 cd frontend
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
+npm install
+npm run dev
 ```
 
-Then open [http://localhost:8501](http://localhost:8501). The dashboard shows **Org Overview**, **Duplicate clusters**, and **Capability View**; it talks to the backend at the URL set in the sidebar (default `http://localhost:8000` or `BACKEND_API_URL` when set). Start the backend first so the frontend can connect.
+Then open [http://localhost:8501](http://localhost:8501). The dashboard shows **Org Overview**, **Duplicate Explorer**, and **Capability View**; it talks to the backend at `NEXT_PUBLIC_BACKEND_API_URL`.
 
-For the sidebar **API docs (Swagger)** link:
+For the **API docs (Swagger)** link:
 
-- In Docker Compose, use `BACKEND_DOCS_URL=http://localhost:8000` so your host browser can open docs.
+- In Docker Compose, use `NEXT_PUBLIC_BACKEND_DOCS_URL=http://localhost:8000` so your host browser can open docs.
 - Do not use `http://backend:8000` for browser links; `backend` is only resolvable inside the Compose network.
 
 ## Troubleshooting
 
-### Swagger link opens `http://backend:8000/docs` and fails with `DNS_PROBE_FINISHED_NXDOMAIN`
+### Swagger link opens internal host and fails with `DNS_PROBE_FINISHED_NXDOMAIN`
 
 Cause: `backend` is an internal Docker service hostname, not a host-browser DNS name.
 
 Fix:
 
 1. Ensure frontend env uses:
-    - `BACKEND_API_URL=http://backend:8000`
-    - `BACKEND_DOCS_URL=http://localhost:8000`
+    - `NEXT_PUBLIC_BACKEND_API_URL=http://localhost:8000`
+    - `NEXT_PUBLIC_BACKEND_DOCS_URL=http://localhost:8000`
 2. Rebuild/restart frontend:
 
 ```bash
 docker compose up -d --build frontend
 ```
 
-3. Hard refresh the Streamlit page and re-open the sidebar docs link.
+3. Hard refresh the dashboard page and re-open the docs link.

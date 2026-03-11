@@ -1,3 +1,10 @@
 .specstory/**
 **/__pycache__/
 *.pyc
+node_modules/
+frontend/node_modules/
+frontend/.next/
+frontend/tsconfig.tsbuildinfo
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
