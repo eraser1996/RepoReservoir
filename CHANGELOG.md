@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add capability labeling/summarization pipeline.
 - Add PR comment automation for duplicate detection hints.
 
-### Added (Week 3 — Vector setup)
+### Added (Vector setup)
 
 - Embedding column `vector(1536)` and HNSW index on `chunks`; migration for existing DBs.
 - Vector store: `update_chunk_embedding`, `find_similar_chunks`, `get_chunk_embedding` in `store.vectors`.

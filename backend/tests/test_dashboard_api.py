@@ -13,6 +13,8 @@ def test_org_overview_endpoint(monkeypatch):
             "repos_indexed": 3,
             "chunks_analyzed": 42,
             "duplication_percent": 7.5,
+            "files_analyzed": 100,
+            "functions_detected": 38,
         }
 
     monkeypatch.setattr("app.main.get_org_overview_metrics", fake_metrics)
@@ -25,6 +27,8 @@ def test_org_overview_endpoint(monkeypatch):
         "repos_indexed": 3,
         "chunks_analyzed": 42,
         "duplication_percent": 7.5,
+        "files_analyzed": 100,
+        "functions_detected": 38,
     }
 
 
@@ -100,3 +104,18 @@ def test_capability_summary_endpoint_limit_floor(monkeypatch):
             }
         ]
     }
+
+
+def test_health_endpoint_includes_cors_for_local_ui_origin():
+    """Health endpoint should allow cross-origin requests from local UI."""
+    client = TestClient(app)
+
+    response = client.get(
+        "/health",
+        headers={"Origin": "http://localhost:8501"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == (
+        "http://localhost:8501"
+    )

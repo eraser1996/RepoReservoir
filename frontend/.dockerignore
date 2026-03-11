@@ -1,0 +1,34 @@
+# Dependencies
+node_modules
+
+# Build output
+.next
+
+# Test artefacts
+tests
+test-results
+playwright-report
+vitest.config.ts
+vitest.setup.ts
+playwright.config.ts
+
+# Dev logs
+npm-debug.log*
+
+# Environment files (never bake secrets into image)
+.env
+.env.*
+!.env.example
+
+# Source control
+.git
+.gitignore
+
+# Docker itself
+Dockerfile
+.dockerignore
+
+# Docs / local notes
+*.md
+README*
+

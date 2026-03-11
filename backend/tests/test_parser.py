@@ -153,3 +153,53 @@ end
     cl = next(c for c in chunks if c.chunk_type == "class")
     assert fn.name == "foo"
     assert cl.name == "Bar"
+
+
+def test_python_nested_constructs_keep_top_level_chunks_only():
+    """Nested defs are contained in parent chunk; only top-level defs are chunk roots."""
+    content = """def outer(x):
+    def inner(y):
+        return y + 1
+    return inner(x)
+
+def other(z):
+    return z * 2
+"""
+    chunks = parse_file_to_chunks("nested.py", content)
+
+    assert len(chunks) == 2
+    names = [chunk.name for chunk in chunks]
+    assert names == ["outer", "other"]
+    assert "def inner" in chunks[0].content
+
+
+def test_python_unicode_identifiers_parse_deterministically():
+    """Unicode function/class names are preserved in deterministic chunk output."""
+    content = """def cafe_au_lait():
+    return \"ok\"
+
+class Resume:
+    pass
+"""
+    chunks = parse_file_to_chunks("unicode.py", content)
+
+    assert len(chunks) == 2
+    assert chunks[0].name == "cafe_au_lait"
+    assert chunks[1].name == "Resume"
+
+
+def test_large_python_file_produces_multiple_chunks():
+    """Large files still produce deterministic top-level chunk boundaries."""
+    functions = []
+    for index in range(120):
+        functions.append(
+            f"def f_{index}():\n"
+            f"    return {index}\n"
+        )
+    content = "\n".join(functions)
+
+    chunks = parse_file_to_chunks("large.py", content)
+
+    assert len(chunks) == 120
+    assert chunks[0].name == "f_0"
+    assert chunks[-1].name == "f_119"

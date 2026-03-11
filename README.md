@@ -2,24 +2,25 @@
 
 Organizational memory for AI-native engineering.
 
-ReservoirAI indexes merged PR code, chunks it into meaningful units, computes content hashes, and surfaces cross-repo duplication and capability usage through a FastAPI backend and Streamlit dashboard.
+ReservoirAI indexes merged PR code, chunks it into meaningful units, computes content hashes, and surfaces cross-repo duplication and capability usage through a FastAPI backend and Next.js dashboard.
 
 ---
 
-## Why this project exists
+## What it does
 
-Engineering orgs repeatedly re-implement the same logic across repositories, especially with AI-assisted coding. ReservoirAI provides an initial “organizational memory” layer by answering:
+Engineering orgs repeatedly re-implement the same logic across repositories, especially with AI-assisted coding. ReservoirAI provides an organizational memory layer by answering:
 
 - Where is logic duplicated across repos?
 - Which capabilities are implemented in multiple places?
 - How much duplication exists at the chunk level?
 
-Current MVP wedge:
+Current features:
 
 - GitHub App webhook ingestion for merged PRs
 - File/chunk persistence in PostgreSQL
 - Hash-based duplicate clustering
 - Dashboard views for org metrics, duplicate explorer, and capability summary
+- Vector similarity search over chunk embeddings (optional)
 
 ---
 
@@ -32,7 +33,7 @@ Current MVP wedge:
 - **Chunking**: Python AST chunk parser (`backend/chunking/parser.py`)
 - **Storage**: PostgreSQL + `pgvector` extension initialized by schema (`backend/postgres_schema.sql`)
 - **Analytics**: SQL aggregations for dashboard endpoints (`backend/store/analytics.py`)
-- **Frontend**: Streamlit dashboard (`frontend/app.py`)
+- **Frontend**: Next.js + Tailwind dashboard (`frontend/app/`)
 
 ### Data flow
 
@@ -45,7 +46,7 @@ Current MVP wedge:
     - others / parse failures: single `file` chunk fallback
 6. Backend computes SHA-256 `content_hash` for each chunk and stores in `chunks`.
 7. Dashboard endpoints aggregate metrics and duplicate/capability views.
-8. Streamlit frontend calls backend endpoints and renders tables/metrics.
+8. Next.js frontend calls backend endpoints and renders KPI + drill-down tables.
 
 ---
 
@@ -54,10 +55,6 @@ Current MVP wedge:
 ```text
 RepoReservoir/
 ├─ docker-compose.yml
-├─ PROJECT_GOAL.md
-├─ docs/
-│  ├─ setup.md
-│  └─ launch.md
 ├─ backend/
 │  ├─ app/
 │  │  ├─ config.py
@@ -72,14 +69,19 @@ RepoReservoir/
 │  │  ├─ raw_files.py
 │  │  ├─ chunks.py
 │  │  └─ analytics.py
+│  ├─ templates/
+│  ├─ samples/
 │  ├─ tests/
 │  ├─ postgres_schema.sql
 │  ├─ requirements.txt
 │  └─ README.md
 └─ frontend/
-   ├─ app.py
-   ├─ requirements.txt
-   └─ Dockerfile
+    ├─ app/
+    ├─ components/
+    ├─ lib/
+    ├─ types/
+    ├─ package.json
+    └─ Dockerfile
 ```
 
 ---
@@ -118,10 +120,10 @@ Fallback (auto-assembled by backend if `DATABASE_URL` is missing):
 
 ### Frontend service variables
 
-- `BACKEND_API_URL` (default `http://localhost:8000`)
-- `BACKEND_DOCS_URL` (browser-reachable docs host, usually `http://localhost:8000`)
+- `NEXT_PUBLIC_BACKEND_API_URL` (default `http://localhost:8000`)
+- `NEXT_PUBLIC_BACKEND_DOCS_URL` (browser-reachable docs host, usually `http://localhost:8000`)
 
-> Note: In Docker Compose, service-to-service API calls use `http://backend:8000`, but browser links must use `http://localhost:8000`.
+> Note: The Next.js dashboard calls the backend from the browser, so both API and docs URLs should be host-reachable (typically `http://localhost:8000`).
 
 ---
 
@@ -176,7 +178,12 @@ py -m uvicorn app.main:app --reload
 
 Health check:
 
-- `GET http://localhost:8000/health` → `{ "status": "ok" }`
+- `GET http://localhost:8000/health` returns:
+    - `status` (`ok` or `degraded`)
+    - `database_configured`
+    - `database_reachable`
+    - `webhook_secret_configured`
+    - `github_app_configured`
 
 ### 2) Run frontend
 
@@ -184,15 +191,15 @@ In a second terminal:
 
 ```bash
 cd frontend
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
+npm install
+npm run dev
 ```
 
 Then open:
 
 - `http://localhost:8501`
 
-Set backend URL in sidebar if you are not using `http://localhost:8000`.
+The dashboard uses `NEXT_PUBLIC_BACKEND_API_URL` and `NEXT_PUBLIC_BACKEND_DOCS_URL` from environment.
 
 ---
 
@@ -201,7 +208,7 @@ Set backend URL in sidebar if you are not using `http://localhost:8000`.
 ### Health
 
 - `GET /health`
-    - Returns service status.
+    - Returns DB + critical config health contract.
 
 ### Dashboard endpoints
 
@@ -226,11 +233,17 @@ Set backend URL in sidebar if you are not using `http://localhost:8000`.
     - Processes only merged pull request events (`action=closed` and `pull_request.merged=true`).
     - Non-PR events and unmerged PR events are ignored with `200`.
     - Invalid signature returns `401`.
+        - Uses deterministic file filtering:
+            - include supported code extensions only
+            - exclude docs/vendor paths and binary content
+            - emits structured skip reasons per PR run
+        - Persists each file transactionally (`raw_files` + `chunks` all-or-nothing).
 
-### Vector endpoints (Week 3)
+### Vector endpoints
 
 - `POST /chunks/similar`
     - Similarity search by input `embedding` or existing `chunk_id`.
+    - Options: `top_k` (default `20`, bounded to `1..50`), optional `repo` exact-match filter, optional `path_prefix` filter.
 - `POST /chunks/{chunk_id}/embedding`
     - Stores a precomputed embedding vector (provider-agnostic).
 - `POST /chunks/{chunk_id}/embed`
@@ -283,7 +296,7 @@ pytest tests/ -v
 5. Generate private key and set `GITHUB_APP_PRIVATE_KEY`.
 6. Install app on target repository/org.
 
-Full instructions: `docs/setup.md`.
+See the Environment configuration and Quick start sections above for full setup.
 
 ---
 
@@ -297,8 +310,8 @@ Cause:
 
 Fix:
 
-- Keep API calls inside Compose as `BACKEND_API_URL=http://backend:8000`.
-- Set browser docs link as `BACKEND_DOCS_URL=http://localhost:8000`.
+- Set `NEXT_PUBLIC_BACKEND_API_URL=http://localhost:8000`.
+- Set `NEXT_PUBLIC_BACKEND_DOCS_URL=http://localhost:8000`.
 - Rebuild frontend if needed:
 
 ```bash
@@ -320,31 +333,33 @@ docker compose up -d --build frontend
 
 ## Current scope and limitations
 
-This repository currently provides hash-based duplicate detection, vector similarity retrieval, and capability aggregation over ingested chunk metadata.
+This repository provides hash-based duplicate detection, vector similarity retrieval, and capability aggregation over ingested chunk metadata.
 
-Not yet implemented in MVP code path:
+Not yet implemented:
 
 - LLM summarization/capability labeling agent
 - PR comment automation
-
-Week 3 completion checks:
-
-- Manual flow: `POST /ingest/file` → store/generate chunk embedding → `POST /chunks/similar`
-- Automated flow: vector API/store tests plus pgvector integration test in `backend/tests/test_vector_integration.py`
-
-Roadmap details remain in `PROJECT_GOAL.md`.
 
 ---
 
 ## Additional docs
 
-- Setup guide: `docs/setup.md`
-- Launch quick reference: `docs/launch.md`
 - Backend-specific notes: `backend/README.md`
 - Release history: `CHANGELOG.md`
 
 ---
 
-## License
+## Licensing
 
-No explicit license file is currently present in the repository. Add a `LICENSE` file before public distribution.
+RepoReservoir follows an open-core model.
+
+**Open Source:**
+
+- `cli/` (MIT License)
+
+**Proprietary:**
+
+- `cloud/`
+- `graph-engine/`
+
+The CLI scanner is open source to allow developers to analyze their repositories locally. The hosted platform and organizational capability graph remain proprietary.

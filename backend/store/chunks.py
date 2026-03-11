@@ -1,6 +1,8 @@
 """Store chunks (one per file for Week 1; real chunking in Week 2)."""
 import hashlib
 
+from psycopg import Connection
+
 from chunking.parser import parse_file_to_chunks
 from store.db import get_connection
 
@@ -40,6 +42,7 @@ def save_chunks_for_file(
     repo: str,
     path: str,
     content: str,
+    conn: Connection | None = None,
 ) -> list[str]:
     """
     Parse file into function/class chunks (or one file chunk), compute SHA per chunk,
@@ -79,7 +82,8 @@ def save_chunks_for_file(
         returning id
     """
     inserted_ids: list[str] = []
-    with get_connection() as conn:
+
+    if conn is not None:
         with conn.cursor() as cursor:
             for row in rows:
                 cursor.execute(
@@ -99,8 +103,69 @@ def save_chunks_for_file(
                 inserted = cursor.fetchone()
                 if inserted:
                     inserted_ids.append(str(inserted[0]))
-        conn.commit()
+        return inserted_ids
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            for row in rows:
+                cursor.execute(
+                    query,
+                    (
+                        row["raw_file_id"],
+                        row["repo"],
+                        row["path"],
+                        row["chunk_type"],
+                        row["name"],
+                        row["start_line"],
+                        row["end_line"],
+                        row["content"],
+                        row["content_hash"],
+                    ),
+                )
+                inserted = cursor.fetchone()
+                if inserted:
+                    inserted_ids.append(str(inserted[0]))
+        connection.commit()
+
     return inserted_ids
+
+
+def save_raw_file_with_chunks(
+    repo: str,
+    path: str,
+    commit_sha: str,
+    pr_number: int,
+    content: str,
+) -> tuple[str | None, list[str]]:
+    """Persist raw file and chunks atomically for a single ingestion unit."""
+    from store.raw_files import save_raw_file
+
+    with get_connection() as conn:
+        try:
+            raw_file_id = save_raw_file(
+                repo=repo,
+                path=path,
+                commit_sha=commit_sha,
+                pr_number=pr_number,
+                content=content,
+                conn=conn,
+            )
+            if not raw_file_id:
+                conn.rollback()
+                return None, []
+
+            chunk_ids = save_chunks_for_file(
+                raw_file_id=raw_file_id,
+                repo=repo,
+                path=path,
+                content=content,
+                conn=conn,
+            )
+            conn.commit()
+            return raw_file_id, chunk_ids
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def save_chunk_for_file(

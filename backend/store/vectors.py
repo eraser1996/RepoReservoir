@@ -36,6 +36,9 @@ def find_similar_chunks(
     embedding: list[float],
     top_k: int = 10,
     min_similarity: float | None = None,
+    repo: str | None = None,
+    path_prefix: str | None = None,
+    exclude_chunk_id: str | None = None,
 ) -> list[dict]:
     """
     Return chunks most similar to the given embedding (cosine similarity).
@@ -49,20 +52,33 @@ def find_similar_chunks(
         )
 
     emb_str = _embedding_to_str(embedding)
-    top_k = max(1, min(top_k, 100))
-    # pgvector: <=> is cosine distance; similarity = 1 - distance
-    # (cosine distance is 1 - cosine_similarity for unit vectors)
+    top_k = max(1, min(top_k, 50))
     query = """
         select id, repo, path, chunk_type, name, start_line, end_line,
                1 - (embedding <=> %s::vector) as similarity
         from chunks
         where embedding is not null
-        order by embedding <=> %s::vector
-        limit %s
     """
+    params: list[object] = [emb_str]
+
+    if repo is not None:
+        query += " and repo = %s"
+        params.append(repo)
+
+    if path_prefix is not None:
+        query += " and path like %s"
+        params.append(f"{path_prefix}%")
+
+    if exclude_chunk_id is not None:
+        query += " and id::text <> %s"
+        params.append(exclude_chunk_id)
+
+    query += " order by embedding <=> %s::vector limit %s"
+    params.extend([emb_str, top_k])
+
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(query, (emb_str, emb_str, top_k))
+            cur.execute(query, params)
             rows = cur.fetchall()
     out = []
     for r in rows:

@@ -26,24 +26,38 @@ services:
             GITHUB_APP_ID: ${GITHUB_APP_ID:-}
             GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
             WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+            PILOT_SCOPE_CONFIG_PATH: ${PILOT_SCOPE_CONFIG_PATH:-}
             OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+            INGEST_REPO_BASE_PATH: ${INGEST_REPO_BASE_PATH:-/data/repos}
         ports:
             - "8000:8000"
         depends_on:
             db:
                 condition: service_healthy
+        # Optional host mounts for path-based ingest (POST /ingest/repo-from-path).
+        # Override INGEST_REPO1_HOST_PATH / INGEST_REPO2_HOST_PATH in your .env.
+        volumes:
+            - ${INGEST_REPO1_HOST_PATH:-./.docker/empty}:/data/repos/repo1:ro
+            - ${INGEST_REPO2_HOST_PATH:-./.docker/empty}:/data/repos/repo2:ro
 
     frontend:
         build:
             context: ./frontend
         container_name: reservoir-frontend
         environment:
-            BACKEND_API_URL: http://backend:8000
-            BACKEND_DOCS_URL: http://localhost:8000
+            NEXT_PUBLIC_BACKEND_API_URL: http://localhost:8000
+            NEXT_PUBLIC_BACKEND_DOCS_URL: http://localhost:8000
         ports:
             - "8501:8501"
         depends_on:
             - backend
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "wget -qO- http://localhost:8501/ || exit 1"]
+            interval: 15s
+            timeout: 5s
+            retries: 3
+            start_period: 20s
 
 volumes:
     postgres_data:

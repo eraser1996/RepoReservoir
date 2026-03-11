@@ -14,7 +14,7 @@ def _make_embedding(scale: float = 1.0) -> list[float]:
 
 def test_chunks_similar_by_embedding_returns_chunks(monkeypatch):
     """POST /chunks/similar with embedding returns similar chunks from find_similar_chunks."""
-    def fake_find(embedding, top_k=10, min_similarity=None):
+    def fake_find(embedding, top_k=10, min_similarity=None, **kwargs):
         return [
             {
                 "id": "c1",
@@ -72,7 +72,7 @@ def test_chunks_similar_by_chunk_id_returns_chunks(monkeypatch):
     embedding = _make_embedding()
     monkeypatch.setattr("app.main.get_chunk_embedding", lambda cid: embedding)
 
-    def fake_find(emb, top_k=10, min_similarity=None):
+    def fake_find(emb, top_k=10, min_similarity=None, **kwargs):
         return [{"id": "c2", "repo": "org/r2", "path": "x.py", "chunk_type": "class", "name": "X", "start_line": 1, "end_line": 5, "similarity": 0.88}]
 
     monkeypatch.setattr("app.main.find_similar_chunks", fake_find)
@@ -142,6 +142,7 @@ def test_chunk_embed_success_returns_stored(monkeypatch):
     """POST /chunks/{id}/embed with valid chunk and OpenAI configured returns 200 and stored true."""
     chunk_id = "00000000-0000-0000-0000-000000000001"
     monkeypatch.setattr("app.main.has_openai_config", lambda: True)
+    monkeypatch.setattr("app.main.EMBEDDING_SCOPE_ENFORCED", False)
     monkeypatch.setattr(
         "app.main.get_chunk",
         lambda cid: {"id": cid, "content": "def foo(): pass", "repo": "r", "path": "p", "chunk_type": "function", "name": "foo", "start_line": 1, "end_line": 2} if cid == chunk_id else None,

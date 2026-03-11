@@ -1,0 +1,46 @@
+{
+    "ingest_files": [
+        {
+            "repo": "pilot-org/repo-a",
+            "path": "src/math_utils.py",
+            "commit_sha": "baseline-1",
+            "content": "def add(a, b):\n    return a + b\n\n\ndef subtract(a, b):\n    return a - b\n"
+        },
+        {
+            "repo": "pilot-org/repo-b",
+            "path": "src/handlers.ts",
+            "commit_sha": "baseline-1",
+            "content": "export function greet(name: string): string {\n  return `hello ${name}`;\n}\n"
+        },
+        {
+            "repo": "pilot-org/repo-c",
+            "path": "src/service.py",
+            "commit_sha": "baseline-1",
+            "content": "class BillingService:\n    def charge(self, amount):\n        return amount\n"
+        }
+    ],
+    "webhook_payloads": [
+        {
+            "action": "closed",
+            "repository": {
+                "full_name": "pilot-org/repo-a"
+            },
+            "pull_request": {
+                "number": 101,
+                "merged": true,
+                "merge_commit_sha": "abc123"
+            }
+        },
+        {
+            "action": "closed",
+            "repository": {
+                "full_name": "pilot-org/repo-b"
+            },
+            "pull_request": {
+                "number": 202,
+                "merged": true,
+                "merge_commit_sha": "def456"
+            }
+        }
+    ]
+}
