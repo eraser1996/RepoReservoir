@@ -247,7 +247,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Path to golden report JSON (optional if only baseline is used).",
     )
-    default_template = BACKEND_ROOT.parent / "docs" / "pilot" / "insight-report.template.md"
+    default_template = BACKEND_ROOT / "templates" / "insight-report.template.md"
     report_parser.add_argument(
         "--template",
         default=str(default_template),

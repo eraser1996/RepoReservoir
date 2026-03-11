@@ -8,3 +8,8 @@ frontend/tsconfig.tsbuildinfo
 frontend/coverage/
 frontend/test-results/
 frontend/playwright-report/
+
+# Internal docs and project goal (not for public distribution)
+docs/
+PROJECT_GOAL.md
+.github/prompts/
